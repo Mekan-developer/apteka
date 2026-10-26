@@ -1,6 +1,10 @@
 # Базовая конфигурация, общая для dev и prod.
 #   dev:  docker compose up -d   (автоматически подхватывает docker-compose.override.yml)
-#   prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   prod: docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Имя проекта задаёт имена томов (apteka_postgres_data …). Сменится — compose
+# создаст новые пустые тома и сайт поднимется с пустой базой, поэтому оно закреплено.
+name: apteka
 
 # Общие настройки для контейнеров с PHP (php-fpm и воркер очереди).
 x-php: &php

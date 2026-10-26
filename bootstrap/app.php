@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // In production the site sits behind the server's nginx (TLS) and the container nginx, which sets
+        // X-Forwarded-* itself instead of passing on what the client sent (docker/nginx/conf.d/default.conf).
+        $middleware->trustProxies(at: '*');
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [

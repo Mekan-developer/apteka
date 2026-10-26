@@ -102,13 +102,78 @@ php artisan prices:dry-run путь/к/файлу.xlsx --sheet="Название
 
 ## Продакшен
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.yml -f docker-compose.prod.yml exec php php artisan migrate --force
+```
+apteka.ltm.studio ──80──▶ nginx сервера (без SSL)  /etc/nginx/sites-available/apteka.conf
+                    ▼
+                 127.0.0.1:8001 ── nginx в контейнере (public/)
+                                     └─▶ php:9000  php-fpm
+рядом: queue (импорт прайсов), postgres, redis
 ```
 
-Код, `vendor` и собранный фронтенд лежат внутри образа; с сервера монтируются только `.env` и `storage`.
-Кэш конфигурации и маршрутов собирается при старте контейнера. Порт задаётся `NGINX_PORT` (по умолчанию 80).
+- Код, `vendor` и собранный фронтенд лежат в образах `apteka-php:prod` и `apteka-nginx:prod`.
+- Окружение — `.env.production` на сервере, контейнеры получают его как переменные (`env_file`).
+- Данные — в томах `apteka_postgres_data`, `apteka_redis_data`, `apteka_storage_app` (прайсы, файлы),
+  `apteka_storage_logs`. Имя проекта закреплено в `docker-compose.yml` (`name: apteka`);
+  `COMPOSE_PROJECT_NAME` не задавать, иначе compose создаст новые пустые тома.
+- Миграции применяет контейнер `php` при каждом старте, кэш конфига и маршрутов собирается там же.
+- Всё ставится через зеркала Nexus (packagist, npm, Debian; ссылки на GitHub в `composer.lock`
+  переписываются при сборке). Базовые образы — через `registry-mirrors` в `/etc/docker/daemon.json`.
+
+Все команды — через алиас, из каталога проекта на сервере:
+
+```bash
+echo "alias dc='docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml'" >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Первая установка
+
+```bash
+git clone <repo-url> /srv/apteka && cd /srv/apteka
+cp .env.production.example .env.production
+nano .env.production            # DB_PASSWORD, REDIS_PASSWORD (openssl rand -base64 24)
+dc build
+dc run --rm artisan key:generate --show    # результат — в APP_KEY в .env.production
+dc up -d
+dc logs -f php                  # миграции, затем "ready to handle connections"
+dc exec php php artisan admins:create-super-admin
+```
+
+nginx сервера: готовый конфиг `docker/nginx/host/apteka.conf` копируется в
+`/etc/nginx/sites-available/apteka.conf` (команды — в шапке файла). Сайт открыт по http,
+поэтому в `.env.production` `SESSION_SECURE_COOKIE=false`.
+
+### Обновление
+
+```bash
+git pull
+dc build
+dc up -d
+dc logs -f php
+docker image prune -f
+```
+
+Поменялся только `.env.production` — пересборка не нужна, хватит `dc up -d`.
+После обновления, которое меняет разбор названий (форма выпуска, контакты аптек), один раз:
+`dc exec php php artisan prices:refresh`.
+
+### Эксплуатация
+
+```bash
+dc ps
+dc logs -f php queue
+dc exec php tail -f storage/logs/laravel-$(date +%F).log
+dc exec php php artisan queue:failed
+dc run --rm artisan migrate:status
+```
+
+Бэкап базы и загруженных прайсов:
+
+```bash
+dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > /srv/backups/db-$(date +%F).sql.gz
+docker run --rm -v apteka_storage_app:/data:ro -v /srv/backups:/backup alpine \
+  tar czf /backup/storage-$(date +%F).tar.gz -C /data .
+```
 
 ## Устройство кода
 

@@ -2,7 +2,8 @@
 #   base   — PHP, расширения, composer (общая для всех)
 #   dev    — для разработки, код монтируется с хоста (docker-compose.override.yml)
 #   assets — сборка фронта (нужны PHP + Node: Wayfinder вызывает artisan при vite build)
-#   prod   — код, vendor без dev-пакетов и собранный фронт внутри образа
+#   prod   — код, vendor без dev-пакетов и собранный фронт внутри образа;
+#            он же воркер очереди и разовые artisan-команды
 #   nginx  — nginx с public/ из prod-образа (docker-compose.prod.yml)
 
 ARG NODE_IMAGE=node:22-bookworm-slim
@@ -60,6 +61,10 @@ RUN if [ -n "$PACKAGIST_MIRROR" ]; then \
         composer config -g repos.packagist composer "$PACKAGIST_MIRROR"; \
     fi
 
+# composer.lock ссылается на архивы в codeload.github.com, а с прод-сервера GitHub закрыт:
+# перед composer install ссылки переписываются на зеркало (см. сам скрипт).
+COPY docker/php/lock-to-mirror.php /usr/local/bin/lock-to-mirror.php
+
 COPY docker/php/local.ini /usr/local/etc/php/conf.d/local.ini
 
 WORKDIR /var/www/app
@@ -83,6 +88,7 @@ CMD ["php-fpm"]
 FROM base AS assets
 
 ARG NPM_REGISTRY=""
+ARG PACKAGIST_MIRROR=""
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -91,7 +97,8 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 
 # Сначала только манифесты зависимостей, чтобы слои кэшировались.
 COPY composer.json composer.lock ./
-RUN composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
+RUN php /usr/local/bin/lock-to-mirror.php composer.lock "$PACKAGIST_MIRROR" \
+    && composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
@@ -103,8 +110,11 @@ RUN composer dump-autoload --no-interaction \
 # ---------- prod ----------
 FROM base AS prod
 
+ARG PACKAGIST_MIRROR=""
+
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
+RUN php /usr/local/bin/lock-to-mirror.php composer.lock "$PACKAGIST_MIRROR" \
+    && composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 
 COPY . .
 COPY --from=assets /var/www/app/public/build ./public/build
@@ -115,8 +125,13 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-int
     && chown -R www-data:www-data storage bootstrap/cache
 
 COPY docker/php/prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
+COPY docker/php/www.prod.conf /usr/local/etc/php-fpm.d/www.conf
+COPY docker/php/entrypoint.prod.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 USER www-data
+# Миграции (только у php), package:discover и кэши — на старте контейнера, см. entrypoint.prod.sh.
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm"]
 
 # ---------- nginx ----------

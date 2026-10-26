@@ -1,25 +1,59 @@
-# Prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# Код, vendor и собранный фронт внутри образа. С сервера монтируются только .env и storage.
+# Прод-оверрайд. Запуск только с обоими файлами и прод-окружением:
+#   docker compose --env-file .env.production \
+#     -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# (алиас dc — см. README, «Продакшен»)
+#
+# Код живёт в образе, с хоста в контейнеры попадают только:
+#  - .env.production — как переменные окружения (env_file), не файлом;
+#  - тома storage_app (загруженные прайсы, файлы) и storage_logs (логи Laravel).
+# Наружу смотрит только nginx на 127.0.0.1: порт 80 держит nginx сервера
+# (docker/nginx/host/apteka.conf → /etc/nginx/sites-available/apteka.conf) и проксирует сюда.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 x-prod-php: &prod-php
-  image: admika-php:latest
+  # Свои имена образов: на сервере рядом живут другие проекты
+  image: apteka-php:prod
   build:
     target: prod
+  env_file: [.env.production]
   volumes:
-    - ./.env:/var/www/app/.env:ro
-    - storage_data:/var/www/app/storage
+    - storage_app:/var/www/app/storage/app
+    - storage_logs:/var/www/app/storage/logs
+  logging: *logging
 
 services:
   php:
     <<: *prod-php
-    # Кэш конфига, маршрутов и шаблонов собирается при старте: .env известен только на сервере.
-    command: sh -c "php artisan optimize && exec php-fpm"
+    # Миграции — только здесь, воркер очереди их не трогает
+    environment:
+      RUN_MIGRATIONS: "true"
 
   queue:
     <<: *prod-php
+    # Импорт прайса идёт до 5 минут; прерванная джоба безопасно перезапускается,
+    # но лучше дать текущей закончить
+    stop_grace_period: 60s
 
+  # Разовые команды: dc run --rm artisan migrate:status
+  # Мимо entrypoint, чтобы работало и без APP_KEY (key:generate --show)
+  artisan:
+    <<: *prod-php
+    container_name: apteka_artisan
+    entrypoint: ["php", "/var/www/app/artisan"]
+    profiles: ["tools"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # public/ и конфиг nginx — внутри образа
   nginx:
-    image: admika-nginx:latest
+    image: apteka-nginx:prod
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -30,10 +64,20 @@ services:
         DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
         DEBIAN_SECURITY_MIRROR: ${DEBIAN_SECURITY_MIRROR:-}
         NPM_REGISTRY: ${NPM_REGISTRY:-}
-    ports:
-      - "${NGINX_PORT:-80}:80"
     volumes:
-      - storage_data:/var/www/app/storage:ro
+      - storage_app:/var/www/app/storage/app:ro
+    # Только localhost: снаружи сайт открывается через nginx сервера.
+    # 8000 занимает dashoguzsowda, если он на том же сервере
+    ports:
+      - "127.0.0.1:${NGINX_PORT:-8001}:80"
+    logging: *logging
+
+  postgres:
+    logging: *logging
+
+  redis:
+    logging: *logging
 
 volumes:
-  storage_data:
+  storage_app:
+  storage_logs:

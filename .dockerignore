@@ -5,7 +5,11 @@ node_modules
 .claude
 docker_config_guide.md
 
-# Секреты: в prod .env монтируется с сервера, в образ не попадает
+# Не нужны в рантайме; tests/fixtures держит прайсы на десятки МБ
+/tests
+/docs
+
+# Секреты: в prod окружение приходит из .env.production через env_file, в образ не попадает
 .env
 .env.*
 !.env.example
