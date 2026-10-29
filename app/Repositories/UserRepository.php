@@ -21,6 +21,11 @@ class UserRepository
             ->get();
     }
 
+    public function existsWithEmail(string $email): bool
+    {
+        return User::query()->where('email', $email)->exists();
+    }
+
     /**
      * @param  array{name: string, email: string, password: string}  $attributes
      */

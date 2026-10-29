@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Actions\Admins\CreateAdminAction;
+use App\Enums\UserRole;
+use App\Repositories\UserRepository;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,14 +14,20 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * Factories are not used: Faker is a dev dependency and is missing from the prod image.
+     * Running it again does nothing once the super admin exists.
      */
-    public function run(): void
+    public function run(UserRepository $users, CreateAdminAction $createAdmin): void
     {
-        // User::factory(10)->create();
+        if ($users->existsWithEmail('admin@gmail.com')) {
+            return;
+        }
 
-        User::factory()->superAdmin()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $createAdmin->handle([
+            'name' => 'Admin',
+            'email' => 'admin@gmail.com',
+            'password' => 'password',
+        ], UserRole::SuperAdmin);
     }
 }
