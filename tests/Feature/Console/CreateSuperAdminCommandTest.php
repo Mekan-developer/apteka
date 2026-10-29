@@ -21,6 +21,18 @@ test('creates a super admin who can sign in right away', function () {
         ->and(Hash::check('secret-password', $superAdmin->password))->toBeTrue();
 });
 
+test('accepts a simple password in production', function () {
+    $this->app->detectEnvironment(fn () => 'production');
+
+    $this->artisan('admins:create-super-admin', [
+        '--name' => 'Admin',
+        '--email' => 'admin@gmail.com',
+        '--password' => 'password',
+    ])->assertSuccessful();
+
+    expect(Hash::check('password', User::query()->sole()->password))->toBeTrue();
+});
+
 test('asks for whatever was not given as an option', function () {
     $this->artisan('admins:create-super-admin')
         ->expectsQuestion('Имя', 'Bahar')
