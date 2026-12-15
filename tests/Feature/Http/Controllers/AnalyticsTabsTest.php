@@ -191,3 +191,15 @@ test('signed-in admins see the matches tab, guests are sent to sign in', functio
             ->where('auth.can.managePrices', true)
         );
 });
+
+test('the assortment tab lists the key suppliers first and opens the first of them', function () {
+    twoPriceDates();
+    $key = Pharmacy::query()->where('name', 'Kamat')->sole();
+    $key->forceFill(['is_key' => true])->save();
+
+    $this->get(route('analytics.assortment'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('suppliers', fn ($suppliers): bool => collect($suppliers)->pluck('name')->all() === ['Kamat', 'Gumry', 'HayyrlyDerman'])
+            ->where('filters.pharmacy', $key->id)
+        );
+});

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeftRight, FileSpreadsheet, History, Users } from '@lucide/vue';
+import {
+    ArrowLeftRight,
+    FileSpreadsheet,
+    History,
+    Star,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -17,6 +23,7 @@ import {
 import { useTrans } from '@/composables/useTrans';
 import { priceHistory } from '@/routes';
 import { index as admins } from '@/routes/admins';
+import { index as pharmacies } from '@/routes/pharmacies';
 import { index as priceUploads } from '@/routes/price-uploads';
 import { index as synonyms } from '@/routes/synonyms';
 import type { NavItem } from '@/types';
@@ -35,6 +42,11 @@ const mainNavItems = computed<NavItem[]>(() => [
         title: t('synonyms.title'),
         href: synonyms(),
         icon: ArrowLeftRight,
+    },
+    {
+        title: t('pharmacies.title'),
+        href: pharmacies(),
+        icon: Star,
     },
     {
         title: t('price_history.title'),

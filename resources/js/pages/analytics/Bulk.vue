@@ -3,6 +3,7 @@ import { Head, useHttp } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import BulkPriceMatchController from '@/actions/App/Http/Controllers/Api/V1/BulkPriceMatchController';
 import DrugLink from '@/components/analytics/DrugLink.vue';
+import PharmacyName from '@/components/PharmacyName.vue';
 import KpiCards from '@/components/search/KpiCards.vue';
 import { useTrans } from '@/composables/useTrans';
 import { downloadCsv } from '@/lib/csv';
@@ -621,7 +622,11 @@ function downloadCsvFile(): void {
                                         : '—'
                                 }}
                             </td>
-                            <td>{{ match.best?.pharmacy ?? '—' }}</td>
+                            <td>
+                                <PharmacyName
+                                    :name="match.best?.pharmacy ?? '—'"
+                                />
+                            </td>
                             <td class="min-w-60">
                                 <template v-if="match.best">
                                     {{ match.best.raw_name }}

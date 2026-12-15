@@ -21,6 +21,12 @@ class PharmacyFactory extends Factory
             'name' => fake()->unique()->company(),
             'phones' => fake()->boolean() ? [fake()->numerify('+99365######')] : null,
             'address' => fake()->boolean() ? 'г. Ашгабат, ул. '.fake()->streetName().', дом '.fake()->buildingNumber() : null,
+            'is_key' => false,
         ];
+    }
+
+    public function key(): static
+    {
+        return $this->state(['is_key' => true]);
     }
 }

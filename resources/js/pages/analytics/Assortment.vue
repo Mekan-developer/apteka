@@ -6,6 +6,7 @@ import RowsPager from '@/components/analytics/RowsPager.vue';
 import KpiCards from '@/components/search/KpiCards.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
+import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
 import { useTrans } from '@/composables/useTrans';
 import { formatDayMonth, formatNumber, formatSigned } from '@/lib/format';
 import type {
@@ -26,6 +27,22 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+const { isKey } = useKeyPharmacies();
+
+const supplierGroups = computed(() =>
+    [
+        {
+            label: t('pharmacies.key_group'),
+            star: '★ ',
+            suppliers: props.suppliers.filter(({ name }) => isKey(name)),
+        },
+        {
+            label: t('pharmacies.other_group'),
+            star: '',
+            suppliers: props.suppliers.filter(({ name }) => !isKey(name)),
+        },
+    ].filter((group) => group.suppliers.length > 0),
+);
 
 const { filters, applying, apply, applySoon } = useAnalyticsFilters(() => ({
     ...props.filters,
@@ -136,13 +153,19 @@ const { exporting, download } = useAnalyticsExport<AssortmentRow>(
                 :aria-label="t('analytics.assortment.supplier')"
                 @change="apply"
             >
-                <option
-                    v-for="supplier in suppliers"
-                    :key="supplier.id"
-                    :value="supplier.id"
+                <optgroup
+                    v-for="group in supplierGroups"
+                    :key="group.label"
+                    :label="group.label"
                 >
-                    {{ supplier.name }}
-                </option>
+                    <option
+                        v-for="supplier in group.suppliers"
+                        :key="supplier.id"
+                        :value="supplier.id"
+                    >
+                        {{ group.star }}{{ supplier.name }}
+                    </option>
+                </optgroup>
             </select>
             <input
                 v-model="filters.q"

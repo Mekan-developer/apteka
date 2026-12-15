@@ -6,6 +6,7 @@ import KpiCards from '@/components/search/KpiCards.vue';
 import PositionOffersTable from '@/components/search/PositionOffersTable.vue';
 import SupplierHistoryTable from '@/components/search/SupplierHistoryTable.vue';
 import { Button } from '@/components/ui/button';
+import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
 import { useTrans } from '@/composables/useTrans';
 import { downloadCsv } from '@/lib/csv';
 import { formatNumber, formatShortDate } from '@/lib/format';
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useTrans();
+const { isKey } = useKeyPharmacies();
 const id = useId();
 
 /** Manufacturers are compared exactly as the sheets write them; '' stands for «not given». */
@@ -31,6 +33,7 @@ const ALL = '*';
 
 const commonOnly = ref(props.dates.length > 1);
 const manufacturer = ref(ALL);
+const keyOnly = ref(false);
 
 const manufacturers = computed(() =>
     [
@@ -53,12 +56,32 @@ const commonIds = computed(
         ),
 );
 
+const keyIds = computed(
+    () =>
+        new Set(
+            props.position.pharmacies
+                .filter((pharmacy) => isKey(pharmacy.name))
+                .map((pharmacy) => pharmacy.id),
+        ),
+);
+
+/** What the tables list: a key pharmacy stays in sight even without prices on every date. */
 const offers = computed(() =>
     props.position.offers.filter(
         (offer) =>
-            (!commonOnly.value || commonIds.value.has(offer.pharmacy_id)) &&
+            (keyIds.value.has(offer.pharmacy_id) ||
+                (!keyOnly.value &&
+                    (!commonOnly.value ||
+                        commonIds.value.has(offer.pharmacy_id)))) &&
             (manufacturer.value === ALL ||
                 (offer.manufacturer ?? '') === manufacturer.value),
+    ),
+);
+
+/** What the figures count: with «common only» a pharmacy missing on some date would read as a change. */
+const countedOffers = computed(() =>
+    offers.value.filter(
+        (offer) => !commonOnly.value || commonIds.value.has(offer.pharmacy_id),
     ),
 );
 
@@ -71,9 +94,16 @@ const pharmacies = computed(() => {
 });
 
 const stats = computed(() =>
-    statsPerDate(offers.value, props.dates, (date) =>
-        commonOnly.value ? props.commonPharmaciesCount : date.pharmacies_count,
-    ),
+    statsPerDate(countedOffers.value, props.dates, (date) => {
+        // A share of the key pharmacies alone would say nothing about the market.
+        if (keyOnly.value) {
+            return null;
+        }
+
+        return commonOnly.value
+            ? props.commonPharmaciesCount
+            : date.pharmacies_count;
+    }),
 );
 
 const shortDate = (date: PriceDate | undefined): string =>
@@ -201,6 +231,17 @@ function exportOffers(): void {
                 />
                 {{ t('search.detail.common_only') }}
             </label>
+            <label
+                v-if="keyIds.size"
+                class="inline-flex min-h-9 cursor-pointer items-center gap-2"
+            >
+                <input
+                    v-model="keyOnly"
+                    type="checkbox"
+                    class="size-4 accent-primary"
+                />
+                {{ t('search.detail.key_only') }}
+            </label>
             <label class="inline-flex flex-wrap items-center gap-2">
                 {{ t('search.detail.manufacturer') }}
                 <select
@@ -292,6 +333,12 @@ function exportOffers(): void {
         <h3 class="mt-3.5 mb-2 text-[15px] font-bold">
             {{ t('search.detail.suppliers') }}
         </h3>
+        <p
+            v-if="keyIds.size && commonOnly"
+            class="mb-2 text-xs text-muted-foreground"
+        >
+            {{ t('search.detail.key_note') }}
+        </p>
         <SupplierHistoryTable
             :pharmacies="pharmacies"
             :offers="offers"

@@ -78,6 +78,15 @@ export type PharmacyPhone = {
     dial: string;
 };
 
+export type Pharmacy = {
+    id: number;
+    name: string;
+    phones: PharmacyPhone[];
+    address: string | null;
+    /** One of the pharmacies that matter most: marked with a star everywhere. */
+    is_key: boolean;
+};
+
 export type SearchOffer = {
     id: number;
     place: number;

@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
+import PharmacyName from '@/components/PharmacyName.vue';
 import { useTrans } from '@/composables/useTrans';
 import { formatDate } from '@/lib/format';
 import { destroy, importMethod, store, undo } from '@/routes/analytics/matches';
@@ -283,7 +284,12 @@ const sideFacts = (side: MatchSide): string =>
                                     count: side.sources_count,
                                 })
                             }}
-                            {{ side.sources.join(', ') }}
+                            <template
+                                v-for="(source, index) in side.sources"
+                                :key="source"
+                                ><template v-if="index">, </template
+                                ><PharmacyName :name="source"
+                            /></template>
                         </p>
                     </div>
                 </div>

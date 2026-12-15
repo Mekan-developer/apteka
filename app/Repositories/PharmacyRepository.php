@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Pharmacy;
 use App\Services\Prices\Parsing\PharmacyContacts;
+use Illuminate\Database\Eloquent\Collection;
 
 class PharmacyRepository
 {
@@ -39,6 +40,32 @@ class PharmacyRepository
     {
         /** @var array<int, string> */
         return Pharmacy::query()->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * Every pharmacy, the key ones first, then alphabetically.
+     *
+     * @return Collection<int, Pharmacy>
+     */
+    public function allForAdmin(): Collection
+    {
+        return Pharmacy::query()->orderByDesc('is_key')->orderByRaw('lower(name)')->get();
+    }
+
+    /**
+     * Names of the key pharmacies by id.
+     *
+     * @return array<int, string>
+     */
+    public function keyNamesById(): array
+    {
+        /** @var array<int, string> */
+        return Pharmacy::query()->where('is_key', true)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    public function setKey(Pharmacy $pharmacy, bool $isKey): void
+    {
+        $pharmacy->forceFill(['is_key' => $isKey])->save();
     }
 
     /**

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import PharmacyName from '@/components/PharmacyName.vue';
 import DiscountBadge from '@/components/search/DiscountBadge.vue';
+import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
 import { useTrans } from '@/composables/useTrans';
 import { formatPrice, formatShortDate } from '@/lib/format';
 import type { PositionOffer, PositionPharmacy, PriceDate } from '@/types';
@@ -13,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+const { isKey } = useKeyPharmacies();
 
 const pharmacyNames = computed(
     () =>
@@ -46,12 +49,22 @@ const dateLabels = computed(
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="offer in offers" :key="offer.id">
+                <tr
+                    v-for="offer in offers"
+                    :key="offer.id"
+                    :class="{
+                        'bg-accent': isKey(
+                            pharmacyNames.get(offer.pharmacy_id),
+                        ),
+                    }"
+                >
                     <td class="whitespace-nowrap tabular-nums">
                         {{ dateLabels.get(offer.upload_id) }}
                     </td>
                     <td class="whitespace-nowrap">
-                        {{ pharmacyNames.get(offer.pharmacy_id) }}
+                        <PharmacyName
+                            :name="pharmacyNames.get(offer.pharmacy_id) ?? ''"
+                        />
                     </td>
                     <td class="min-w-56">{{ offer.raw_name }}</td>
                     <td class="num">

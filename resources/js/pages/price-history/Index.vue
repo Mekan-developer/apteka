@@ -3,6 +3,7 @@ import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import PharmacyName from '@/components/PharmacyName.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -185,10 +186,12 @@ function change(row: PriceHistoryRow, columnIndex: number): number | null {
                                         <div
                                             class="text-xs text-muted-foreground"
                                         >
-                                            {{
-                                                offerIn(row, upload.id)
-                                                    ?.pharmacy?.name
-                                            }}
+                                            <PharmacyName
+                                                :name="
+                                                    offerIn(row, upload.id)
+                                                        ?.pharmacy?.name ?? ''
+                                                "
+                                            />
                                         </div>
                                     </template>
                                     <span

@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property list<string>|null $phones Numbers to dial, read from the price sheet, e.g. «+99312209785».
  * @property string|null $address
+ * @property bool $is_key One of the pharmacies that matter most: marked with a star everywhere.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -35,6 +36,7 @@ class Pharmacy extends Model
     {
         return [
             'phones' => 'array',
+            'is_key' => 'boolean',
         ];
     }
 

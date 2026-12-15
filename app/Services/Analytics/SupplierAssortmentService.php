@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Repositories\PharmacyRepository;
 use App\Services\Prices\Parsing\LatinTransliterator;
 
 /**
@@ -12,10 +13,11 @@ class SupplierAssortmentService
     public function __construct(
         private readonly PriceCatalogueService $catalogues,
         private readonly LatinTransliterator $transliterator,
+        private readonly PharmacyRepository $pharmacies,
     ) {}
 
     /**
-     * The suppliers to choose from: every pharmacy with prices on any compared date, alphabetically.
+     * The suppliers to choose from: every pharmacy with prices on any compared date, the key ones first, then alphabetically.
      *
      * @return array<int, string>
      */
@@ -26,7 +28,7 @@ class SupplierAssortmentService
         $names = array_intersect_key($catalogue->pharmacyNames, array_flip($ids));
         uasort($names, 'strnatcasecmp');
 
-        return $names;
+        return array_intersect_key($names, $this->pharmacies->keyNamesById()) + $names;
     }
 
     /**

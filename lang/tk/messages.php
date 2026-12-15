@@ -26,6 +26,8 @@ return [
     'synonym_deleted' => '«:term» = «:synonym» baglanyşygy pozuldy.',
     'synonym_same' => 'Bu bir ady. Şol bir dermanyň başga adyny görkeziň.',
     'synonym_exists' => 'Bu atlar eýýäm baglanyşykly.',
+    'pharmacy_key_marked' => '«:name» dermanhanasy esasy diýip bellendi.',
+    'pharmacy_key_unmarked' => '«:name» dermanhanasy indi esasy däl.',
     'admin_created' => '«:name» administratory döredildi. Ol öz e-poçtasy we açar sözi bilen girip biler.',
     'admin_activated' => '«:name» administratory ýene ulgama girip biler.',
     'admin_deactivated' => '«:name» administratory öçürildi we indi girip bilmez.',

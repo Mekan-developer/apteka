@@ -10,6 +10,7 @@ use App\Http\Controllers\Analytics\PriceAuditController;
 use App\Http\Controllers\Analytics\SupplierAssortmentController;
 use App\Http\Controllers\DrugSynonymController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PharmacyController;
 use App\Http\Controllers\PriceHistoryController;
 use App\Http\Controllers\PriceUploadController;
 use App\Http\Controllers\PriceUploadSheetController;
@@ -35,6 +36,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('price-uploads', PriceUploadController::class)->only(['index', 'store', 'show']);
         Route::post('price-uploads/{price_upload}/activate', [PriceUploadController::class, 'activate'])->name('price-uploads.activate');
         Route::resource('synonyms', DrugSynonymController::class)->only(['index', 'store', 'destroy']);
+        Route::get('pharmacies', [PharmacyController::class, 'index'])->name('pharmacies.index');
+        Route::patch('pharmacies/{pharmacy}/key', [PharmacyController::class, 'toggleKey'])->name('pharmacies.toggle-key');
         Route::get('price-history', PriceHistoryController::class)->name('price-history');
 
         // Merging positions changes every analytics tab, so only admins review the doubtful matches.

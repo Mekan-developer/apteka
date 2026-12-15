@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import PharmacyName from '@/components/PharmacyName.vue';
 import { useTrans } from '@/composables/useTrans';
 import { formatNumber, formatShortDate } from '@/lib/format';
 import type { AuditSheet, PricesOverview } from '@/types';
@@ -120,7 +121,7 @@ const sortedSheets = computed(() => {
                         <td class="whitespace-nowrap">
                             {{ dateOf(sheet.upload_id) }}
                         </td>
-                        <td>{{ sheet.sheet_name }}</td>
+                        <td><PharmacyName :name="sheet.sheet_name" /></td>
                         <td>{{ sheet.name_column ?? '—' }}</td>
                         <td>{{ sheet.price_column ?? '—' }}</td>
                         <td>{{ sheet.discounted_price_column ?? '—' }}</td>

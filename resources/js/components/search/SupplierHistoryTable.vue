@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import PharmacyName from '@/components/PharmacyName.vue';
+import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
 import { useTrans } from '@/composables/useTrans';
 import { formatNumber, formatShortDate, formatSigned } from '@/lib/format';
 import { supplierHistory } from '@/lib/positionStats';
@@ -12,9 +14,10 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+const { isKey, keyFirst } = useKeyPharmacies();
 
 const rows = computed(() =>
-    props.pharmacies.map((pharmacy) => ({
+    keyFirst(props.pharmacies, (pharmacy) => pharmacy.name).map((pharmacy) => ({
         pharmacy,
         ...supplierHistory(pharmacy, props.offers, props.dates),
     })),
@@ -49,9 +52,13 @@ const lastDate = computed(() =>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="row in rows" :key="row.pharmacy.id">
+                <tr
+                    v-for="row in rows"
+                    :key="row.pharmacy.id"
+                    :class="{ 'bg-accent': isKey(row.pharmacy.name) }"
+                >
                     <td class="min-w-44">
-                        <span class="font-medium">{{ row.pharmacy.name }}</span>
+                        <PharmacyName :name="row.pharmacy.name" />
                         <small
                             v-if="row.pharmacy.phones.length"
                             class="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground"

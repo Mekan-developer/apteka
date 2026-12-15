@@ -2,9 +2,11 @@
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import DrugLink from '@/components/analytics/DrugLink.vue';
+import PharmacyName from '@/components/PharmacyName.vue';
 import RowsPager from '@/components/analytics/RowsPager.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
+import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
 import { useTrans } from '@/composables/useTrans';
 import {
     formatDayMonth,
@@ -30,6 +32,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+const { keyFirst } = useKeyPharmacies();
 
 const { filters, applying, apply } = useAnalyticsFilters(() => ({
     ...props.filters,
@@ -94,23 +97,20 @@ function chooseMode(mode: MarketMode): void {
 const priceList = (prices: (number | null)[]): string =>
     prices.map((price) => formatNumber(price, locale())).join(' → ');
 
+/** What follows the pharmacy's name: «: 12,50». */
+const lostPrice = (lost: MarketRow['lost'][number]): string =>
+    `: ${lost.price === null ? t('analytics.market.price_unknown') : formatNumber(lost.price, locale())}` +
+    (lost.has_upload ? '' : ` (${t('analytics.market.no_upload')})`);
+
+const currentPrice = (current: MarketRow['current'][number]): string =>
+    `: ${current.price === null ? t('analytics.market.without_price') : formatNumber(current.price, locale())}`;
+
 const lostList = (row: MarketRow): string =>
-    row.lost
-        .map(
-            (lost) =>
-                `${lost.pharmacy}: ${lost.price === null ? t('analytics.market.price_unknown') : formatNumber(lost.price, locale())}` +
-                (lost.has_upload
-                    ? ''
-                    : ` (${t('analytics.market.no_upload')})`),
-        )
-        .join('; ');
+    row.lost.map((lost) => lost.pharmacy + lostPrice(lost)).join('; ');
 
 const currentList = (row: MarketRow): string =>
     row.current
-        .map(
-            (current) =>
-                `${current.pharmacy}: ${current.price === null ? t('analytics.market.without_price') : formatNumber(current.price, locale())}`,
-        )
+        .map((current) => current.pharmacy + currentPrice(current))
         .join('; ');
 
 const { exporting, download } = useAnalyticsExport<MarketRow>(
@@ -456,12 +456,34 @@ const { exporting, download } = useAnalyticsExport<MarketRow>(
                         <td
                             class="max-w-[340px] min-w-[220px] [overflow-wrap:anywhere]"
                         >
-                            {{ lostList(row) || '—' }}
+                            <template
+                                v-for="(source, index) in keyFirst(
+                                    row.lost,
+                                    (item) => item.pharmacy,
+                                )"
+                                :key="source.pharmacy"
+                                ><template v-if="index">; </template
+                                ><PharmacyName :name="source.pharmacy" />{{
+                                    lostPrice(source)
+                                }}</template
+                            >
+                            <template v-if="!row.lost.length">—</template>
                         </td>
                         <td
                             class="max-w-[340px] min-w-[220px] [overflow-wrap:anywhere]"
                         >
-                            {{ currentList(row) || '—' }}
+                            <template
+                                v-for="(source, index) in keyFirst(
+                                    row.current,
+                                    (item) => item.pharmacy,
+                                )"
+                                :key="source.pharmacy"
+                                ><template v-if="index">; </template
+                                ><PharmacyName :name="source.pharmacy" />{{
+                                    currentPrice(source)
+                                }}</template
+                            >
+                            <template v-if="!row.current.length">—</template>
                         </td>
                         <td v-if="ownPharmacy" class="num">
                             {{ priceList(row.own_prices) }}
