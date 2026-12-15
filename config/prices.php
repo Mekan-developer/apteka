@@ -38,6 +38,9 @@ return [
     | was most likely misspelt and the page says which name it showed.
     | popular: queries offered on the empty search page.
     | stale_after_days: older prices get a warning on the search page.
+    | dates: how many of the last published uploads (dates of observation)
+    | the search compares, the active one being the last.
+    | positions_shown: the most positions the results table lists.
     |
     */
 
@@ -45,7 +48,6 @@ return [
         'similarity_threshold' => (float) env('PRICES_SEARCH_THRESHOLD', 0.4),
         'relative_gap' => 0.15,
         'skeleton_score' => 0.6,
-        'offers_per_pack' => 3,
         'suggestions' => 5,
         'suggestion_threshold' => 0.3,
         'min_query_length' => 2,
@@ -53,6 +55,34 @@ return [
         'corrected_below' => 0.75,
         'popular' => ['цитрамон', 'парацетамол', 'азитромицин', 'но-шпа', 'аналгин', 'амоксициллин', 'ибупрофен', 'омепразол'],
         'stale_after_days' => 7,
+        'dates' => 4,
+        'positions_shown' => 150,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Analytics
+    |--------------------------------------------------------------------------
+    |
+    | own_pharmacy: the sheet name of our own price list. Its prices are shown
+    | apart and never count as a market source.
+    | review_min_score: candidate pairs of positions offered for review score
+    | at least this (trigram similarity of the names, in percent; 98 for one
+    | name whose other position only leaves out the form or the dose).
+    | bulk_max_names: names one bulk price request may hold; the page sends a
+    | long list in parts of this size.
+    |
+    */
+
+    'analytics' => [
+        'own_pharmacy' => env('PRICES_OWN_PHARMACY', 'HayyrlyDerman'),
+        'per_page' => 100,
+        'market_per_page' => 40,
+        'review_per_page' => 12,
+        'review_min_score' => 60,
+        'bulk_max_names' => 200,
+        'bulk_candidates' => 8,
+        'cache_hours' => 24,
     ],
 
     'history' => [

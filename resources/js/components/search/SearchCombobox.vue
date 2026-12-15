@@ -115,7 +115,7 @@ const describedBy = computed(() =>
                     t('search.label')
                 }}</label>
                 <Search
-                    class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                    class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                 />
                 <input
@@ -141,7 +141,7 @@ const describedBy = computed(() =>
                     enterkeyhint="search"
                     maxlength="100"
                     autofocus
-                    class="h-12 w-full min-w-0 appearance-none rounded-xl border border-input bg-card pr-10 pl-12 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 aria-invalid:border-destructive sm:text-lg [&::-webkit-search-cancel-button]:hidden"
+                    class="h-10 w-full min-w-0 appearance-none rounded-[7px] border border-input bg-card pr-10 pl-9 text-base transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 aria-invalid:border-destructive sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                     @keydown.down.prevent="move(1)"
                     @keydown.up.prevent="move(-1)"
                     @keydown.esc="close"
@@ -149,7 +149,7 @@ const describedBy = computed(() =>
                 />
                 <Spinner
                     v-if="loading"
-                    class="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground"
+                    class="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                 />
 
@@ -158,7 +158,7 @@ const describedBy = computed(() =>
                     :id="listboxId"
                     role="listbox"
                     :aria-label="t('search.suggestions')"
-                    class="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg"
+                    class="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-auto rounded-[7px] border bg-popover p-1 text-popover-foreground shadow-lg"
                 >
                     <li
                         v-for="(suggestion, index) in suggestions"
@@ -166,7 +166,7 @@ const describedBy = computed(() =>
                         :key="suggestion.name"
                         role="option"
                         :aria-selected="index === activeIndex"
-                        class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 text-base"
+                        class="flex min-h-10 cursor-pointer items-center justify-between gap-4 rounded-md px-3"
                         :class="
                             index === activeIndex
                                 ? 'bg-accent text-accent-foreground'
@@ -193,7 +193,7 @@ const describedBy = computed(() =>
 
             <Button
                 type="submit"
-                class="h-12 shrink-0 rounded-xl px-5 text-base sm:px-8"
+                class="h-10 shrink-0 rounded-[7px] px-5"
                 :disabled="searching"
                 data-test="search-button"
             >

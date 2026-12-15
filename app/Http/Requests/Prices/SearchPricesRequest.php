@@ -18,6 +18,7 @@ class SearchPricesRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'min:'.config('prices.search.min_query_length'), 'max:100'],
+            'position' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -37,5 +38,15 @@ class SearchPricesRequest extends FormRequest
     public function searchQuery(): string
     {
         return trim((string) $this->validated('q', ''));
+    }
+
+    /**
+     * The position opened in detail, as its key («tablets|5мг|60»); null when none is.
+     */
+    public function positionKey(): ?string
+    {
+        $key = $this->validated('position');
+
+        return is_string($key) && $key !== '' ? $key : null;
     }
 }

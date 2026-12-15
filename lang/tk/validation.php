@@ -168,6 +168,9 @@ return [
     'uuid' => '«:attribute» meýdany dogry UUID bolmaly.',
 
     'custom' => [
+        'file' => [
+            'decisions' => 'Bu çözgütleriň žurnaly däl: şu sahypadan alnan JSON faýly gerek.',
+        ],
         'q' => [
             'min' => 'Dermanyň adyndan iň bolmanda :min harp ýazyň.',
         ],
@@ -193,8 +196,31 @@ return [
         'price_col' => 'Bahanyň sütüni',
         'price_discounted_col' => 'Arzanladylan bahanyň sütüni',
         'q' => 'Dermanyň ady',
+        'position' => 'Dermanyň pozisiýasy',
         'term' => 'Ady',
         'synonym' => 'Başga ady',
+        'decisions_file' => 'Çözgütler žurnalynyň faýly',
+        'mode' => 'Signal',
+        'from' => '«Öň» senesi',
+        'to' => '«Indi» senesi',
+        'metric' => 'Deňeşdirilýän baha',
+        'sort' => 'Tertip',
+        'min_sources' => 'Iň az çeşme',
+        'common' => 'Diňe umumy çeşmeler',
+        'paired' => 'Diňe jübüt bahalar',
+        'own' => 'Biziň baha sanawymyzda bary',
+        'direction' => 'Ugur',
+        'pharmacy' => 'Üpjünçi',
+        'change' => 'Üýtgeşme',
+        'min_score' => 'Iň az meňzeşlik',
+        'type' => 'Çözgüt',
+        'position_a' => 'Birinji pozisiýa',
+        'position_b' => 'Ikinji pozisiýa',
+        'items' => 'Atlaryň sanawy',
+        'items.*.name' => 'Ady',
+        'items.*.choice' => 'Saýlanan pozisiýa',
+        'include_own' => 'Biziň baha sanawymyzy hasaba al',
+        'page' => 'Sahypa',
     ],
 
 ];

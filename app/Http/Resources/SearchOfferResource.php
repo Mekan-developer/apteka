@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\PriceItem;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,10 +27,7 @@ class SearchOfferResource extends JsonResource
             'price_difference' => $this->resource->getAttribute('price_difference'),
             'pharmacy' => $this->whenLoaded('pharmacy', fn (): array => [
                 'name' => $this->pharmacy->name,
-                'phones' => array_map(fn (string $dial): array => [
-                    'display' => $this->formatPhone($dial),
-                    'dial' => $dial,
-                ], $this->pharmacy->phones ?? []),
+                'phones' => PhoneNumber::list($this->pharmacy->phones),
                 'address' => $this->pharmacy->address,
             ]),
             'raw_name' => $this->raw_name,
@@ -45,17 +43,5 @@ class SearchOfferResource extends JsonResource
                 fn (): array => DiscountRuleResource::collection($this->resource->getRelation('sheetDiscounts'))->resolve($request),
             ),
         ];
-    }
-
-    /**
-     * «+99365635639» → «+993 65 63 56 39»: one way of writing every number, however the sheet wrote it.
-     */
-    private function formatPhone(string $dial): string
-    {
-        if (preg_match('/^\+993(\d{2})(\d{2})(\d{2})(\d{2})$/', $dial, $parts) !== 1) {
-            return $dial;
-        }
-
-        return "+993 {$parts[1]} {$parts[2]} {$parts[3]} {$parts[4]}";
     }
 }

@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Enums\PriceUploadSheetStatus;
 use App\Models\PriceUpload;
 use App\Models\PriceUploadSheet;
+use Illuminate\Database\Eloquent\Collection;
 
 class PriceUploadSheetRepository
 {
@@ -68,5 +69,20 @@ class PriceUploadSheetRepository
             ->first();
 
         return ['sheetsOk' => (int) ($totals->sheets_ok ?? 0), 'rowsTotal' => (int) ($totals->rows_total ?? 0)];
+    }
+
+    /**
+     * The sheets of the uploads in workbook order, for the audit of how every price sheet was read.
+     *
+     * @param  list<int>  $uploadIds
+     * @return Collection<int, PriceUploadSheet>
+     */
+    public function forUploads(array $uploadIds): Collection
+    {
+        return PriceUploadSheet::query()
+            ->whereIn('price_upload_id', $uploadIds)
+            ->orderBy('price_upload_id')
+            ->orderBy('sheet_index')
+            ->get();
     }
 }

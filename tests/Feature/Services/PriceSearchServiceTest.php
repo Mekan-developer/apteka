@@ -9,6 +9,6 @@ test('a query shorter than the minimum length searches nothing even when product
 
     $search = app(PriceSearchService::class);
 
-    expect($search->search('ц')->groups)->toBe([])
+    expect($search->search('ц')->positions)->toBe([])
         ->and($search->autocomplete('ц'))->toBe([]);
 });

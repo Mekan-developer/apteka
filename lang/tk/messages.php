@@ -33,4 +33,14 @@ return [
     'account_inactive' => 'Siziň hasabyňyz öçürildi. Baş administratora ýüz tutuň.',
     'super_admin_created' => '«:email» baş administratory döredildi. Şu e-poçta we açar sözi bilen giriň.',
 
+    'match_merged' => 'Pozisiýalar birleşdirildi: indi ähli bölümlerde bu bir derman.',
+    'match_rejected' => 'Bellendi: bular dürli dermanlar, bu jübüt indi nobata düşmez.',
+    'match_merge_refused' => 'Birleşdirip bolmaýar: pozisiýalaryň görnüşi, dozasy ýa-da gaplamasy tapawutly, ýa-da olar öň dürli diýlip bellenipdir.',
+    'match_unknown_position' => 'Deňeşdirilýän senelerdäki baha sanawlarynda beýle pozisiýa ýok.',
+    'match_decision_undone' => 'Iň soňky çözgüt ýatyryldy.',
+    'match_nothing_to_undo' => 'Ýatyrar ýaly zat ýok: entek çözgüt ýok.',
+    'match_decision_deleted' => 'Çözgüt žurnaldan pozuldy.',
+    'match_decisions_imported' => 'Žurnal ýüklendi: çözgütler — :count.',
+    'bulk_prices_found' => ':total adyň :found sanysy üçin baha tapyldy.',
+
 ];

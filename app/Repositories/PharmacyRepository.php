@@ -29,4 +29,35 @@ class PharmacyRepository
             'address' => $contacts->address ?? $pharmacy->address,
         ]);
     }
+
+    /**
+     * Pharmacy names by id, for labels in the analytics.
+     *
+     * @return array<int, string>
+     */
+    public function namesById(): array
+    {
+        /** @var array<int, string> */
+        return Pharmacy::query()->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * Our own pharmacy, found by its sheet name ignoring case, spaces and punctuation: «Haýyrly Derman» is «HayyrlyDerman».
+     */
+    public function findOwn(string $name): ?Pharmacy
+    {
+        $wanted = self::comparable($name);
+
+        if ($wanted === '') {
+            return null;
+        }
+
+        return Pharmacy::query()->get(['id', 'name'])
+            ->first(fn (Pharmacy $pharmacy): bool => self::comparable($pharmacy->name) === $wanted);
+    }
+
+    private static function comparable(string $name): string
+    {
+        return (string) preg_replace('/[^\p{L}\p{N}]+/u', '', str_replace('ý', 'y', mb_strtolower($name)));
+    }
 }

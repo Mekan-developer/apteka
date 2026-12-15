@@ -2,32 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Analytics\AnalyticsController;
 use App\Http\Requests\Prices\SearchPricesRequest;
+use App\Http\Resources\PricePositionDetailResource;
 use App\Http\Resources\PriceSearchResultResource;
 use App\Services\Prices\PriceSearchResult;
-use App\Services\Prices\PriceSearchService;
-use Inertia\Inertia;
 use Inertia\Response;
 
-class SearchController extends Controller
+class SearchController extends AnalyticsController
 {
     /**
-     * The public search: the cheapest pharmacies for a drug, without signing in.
+     * The public search: a drug's positions with their pharmacies and prices on every compared date, without signing in.
      */
-    public function __invoke(SearchPricesRequest $request, PriceSearchService $search): Response
+    public function __invoke(SearchPricesRequest $request): Response
     {
+        $search = $this->search;
         $query = $request->searchQuery();
-        $result = $query === '' ? PriceSearchResult::empty() : $search->search($query);
+        $result = $query === '' ? PriceSearchResult::empty() : $search->search($query, $request->positionKey());
+        $dates = $search->dates();
 
-        return Inertia::render('Search', [
+        return $this->render('Search', [
             'query' => $query,
             'minQueryLength' => (int) config('prices.search.min_query_length'),
             'pricesDate' => $search->activeUpload()?->activated_at?->toIso8601String(),
-            'pricesStale' => $search->pricesAreStale(),
-            'pharmaciesCount' => $search->pharmaciesCount(),
             'popularQueries' => config('prices.search.popular'),
             'result' => (new PriceSearchResultResource($result))->resolve(),
-            'suggestions' => $query !== '' && $result->groups === [] ? $search->suggestions($query) : [],
+            'position' => $result->selected === null
+                ? null
+                : (new PricePositionDetailResource($result->selected, $dates))->resolve(),
+            'suggestions' => $query !== '' && $result->positions === [] ? $search->suggestions($query) : [],
         ]);
     }
 }

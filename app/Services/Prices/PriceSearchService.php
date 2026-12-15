@@ -11,17 +11,20 @@ use App\Repositories\PriceItemRepository;
 use App\Repositories\PriceUploadRepository;
 use App\Services\Prices\Parsing\LatinTransliterator;
 use App\Services\Prices\Parsing\NameNormalizer;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Finds the cheapest pharmacies for a drug in the active price upload (docs/price-search.md §6).
- * The query is normalized exactly like the product names were on import.
+ * Finds a drug in the published price uploads (docs/price-search.md §6): its positions with the pharmacies and
+ * prices on every compared date. The query is normalized exactly like the product names were on import.
  */
 class PriceSearchService
 {
     private ?PriceUpload $activeUpload = null;
 
     private bool $activeUploadLoaded = false;
+
+    private ?PriceDates $dates = null;
 
     public function __construct(
         private readonly NameNormalizer $normalizer,
@@ -31,6 +34,7 @@ class PriceSearchService
         private readonly DrugSynonymRepository $synonyms,
         private readonly LatinTransliterator $transliterator,
         private readonly OfferGrouper $grouper,
+        private readonly CacheRepository $cache,
     ) {}
 
     public function activeUpload(): ?PriceUpload
@@ -44,43 +48,71 @@ class PriceSearchService
     }
 
     /**
-     * The cheapest pharmacies for every variant of the drug (dosage form, dose, pack size). A pack size,
-     * form or dose named in the query («цитрамон №10», «азитромицин суспензия») narrows the variants.
+     * The compared dates: the last published uploads, oldest first, ending with the active one. Nothing is
+     * compared before prices are published.
      */
-    public function search(string $query): PriceSearchResult
+    public function dates(): PriceDates
     {
-        $upload = $this->activeUpload();
+        if ($this->dates !== null) {
+            return $this->dates;
+        }
 
-        if ($upload === null || ! $this->isSearchable($query)) {
+        $uploads = $this->activeUpload() === null
+            ? new Collection
+            : $this->uploads->recentPublished((int) config('prices.search.dates'))->reverse()->values();
+
+        // Published uploads no longer change, so which pharmacies they cover is worth keeping.
+        $cacheKey = 'prices.pharmacies-by-upload:'.$uploads
+            ->map(fn (PriceUpload $upload): string => $upload->id.'@'.$upload->updated_at?->getTimestamp())
+            ->implode(',');
+
+        /** @var array<int, list<int>> $pharmacyIds */
+        $pharmacyIds = $uploads->isEmpty() ? [] : $this->cache->remember(
+            $cacheKey,
+            now()->addDay(),
+            fn (): array => $this->items->pharmacyIdsByUpload(array_values($uploads->modelKeys())),
+        );
+
+        return $this->dates = new PriceDates($uploads, $pharmacyIds);
+    }
+
+    /**
+     * The positions of the drug (dosage form, dose, pack size) with their offers on every compared date.
+     * A pack size, form or dose named in the query («цитрамон №10», «азитромицин суспензия») narrows them.
+     * The position with $positionKey — or the only one found — comes with everything its details show.
+     */
+    public function search(string $query, ?string $positionKey = null): PriceSearchResult
+    {
+        $dates = $this->dates();
+
+        if ($dates->isEmpty() || ! $this->isSearchable($query)) {
             return PriceSearchResult::empty();
         }
 
         $name = $this->normalizer->normalize($query);
+        $uploadIds = $dates->uploadIds();
 
-        $result = $this->grouper->group(
-            $this->items->cheapestOffersPerVariant(...$this->matchArguments($upload, $query)),
-            perGroup: (int) config('prices.search.offers_per_pack'),
-            correctedBelow: (float) config('prices.search.corrected_below'),
+        $positions = $this->grouper->group(
+            $this->items->relevantOffers($uploadIds, ...$this->matchArguments($query)),
+            $uploadIds,
             form: $name->dosageForm,
             dose: $name->dose,
         );
 
-        $this->attachSheetDiscounts($upload, new Collection(array_merge(...array_map(
-            fn (PriceSearchGroup $group): array => $group->offers->all(),
-            $result->groups,
-        ))));
+        $correctedTo = $positions !== [] && $positions[0]->relevance < (float) config('prices.search.corrected_below')
+            ? $positions[0]->drugName
+            : null;
 
-        return $result;
-    }
+        $selected = count($positions) === 1
+            ? $positions[0]
+            : array_values(array_filter($positions, fn (PricePosition $position): bool => $position->key() === $positionKey))[0] ?? null;
 
-    /**
-     * How many pharmacies the active prices cover.
-     */
-    public function pharmaciesCount(): int
-    {
-        $upload = $this->activeUpload();
+        if ($selected !== null) {
+            $selected->offers->load('pharmacy');
+            $this->attachSheetDiscounts($selected->offers);
+        }
 
-        return $upload === null ? 0 : $this->items->countPharmacies($upload);
+        return new PriceSearchResult($positions, $correctedTo, $selected);
     }
 
     /**
@@ -103,7 +135,7 @@ class PriceSearchService
         $offersByPack = [];
 
         foreach ($uploads as $upload) {
-            foreach ($this->cheapestOffersIn($upload, $query, 1) as $offer) {
+            foreach ($this->items->cheapestOffers($upload, ...$this->matchArguments($query), perPack: 1) as $offer) {
                 $offersByPack[(string) $offer->pack_count][$upload->id] = $offer;
             }
         }
@@ -126,20 +158,12 @@ class PriceSearchService
     }
 
     /**
-     * @return Collection<int, PriceItem>
-     */
-    private function cheapestOffersIn(PriceUpload $upload, string $query, int $perPack): Collection
-    {
-        return $this->items->cheapestOffers(...$this->matchArguments($upload, $query), perPack: $perPack);
-    }
-
-    /**
      * How the repository finds the products relevant to a query: the query and its synonyms, the consonant
      * skeletons of every spelling, the pack size named in the query and the similarity settings.
      *
-     * @return array{upload: PriceUpload, terms: non-empty-list<string>, skeletons: list<string>, packCount: int|null, threshold: float, relativeGap: float, skeletonScore: float}
+     * @return array{terms: non-empty-list<string>, skeletons: list<string>, packCount: int|null, threshold: float, relativeGap: float, skeletonScore: float}
      */
-    private function matchArguments(PriceUpload $upload, string $query): array
+    private function matchArguments(string $query): array
     {
         $terms = [];
 
@@ -152,7 +176,6 @@ class PriceSearchService
         $terms = array_values(array_unique($terms));
 
         return [
-            'upload' => $upload,
             'terms' => $terms,
             'skeletons' => array_values(array_unique(array_map(
                 fn (string $spelling): string => $this->normalizer->normalize($spelling)->skeleton,
@@ -260,21 +283,25 @@ class PriceSearchService
     }
 
     /**
-     * Notes such as «Товарная скидка 5%» or «от 10 000 ман −5%» are shown next to every offer of the pharmacy.
+     * Notes such as «Товарная скидка 5%» or «от 10 000 ман −5%» are shown next to every offer of the pharmacy
+     * from the same upload.
      *
      * @param  Collection<int, PriceItem>  $offers
      */
-    private function attachSheetDiscounts(PriceUpload $upload, Collection $offers): void
+    private function attachSheetDiscounts(Collection $offers): void
     {
-        $pharmacyIds = array_values(array_unique(array_map(fn (PriceItem $offer): int => $offer->pharmacy_id, $offers->all())));
-        $discounts = $pharmacyIds === []
-            ? collect()
-            : $this->discountRules->forPharmacies($upload, $pharmacyIds)->groupBy('pharmacy_id');
+        foreach ($offers->groupBy('price_upload_id') as $uploadId => $uploadOffers) {
+            $upload = $this->dates()->uploads->find($uploadId);
+            $pharmacyIds = array_values(array_unique($uploadOffers->pluck('pharmacy_id')->all()));
+            $discounts = $upload === null
+                ? collect()
+                : $this->discountRules->forPharmacies($upload, $pharmacyIds)->groupBy('pharmacy_id');
 
-        foreach ($offers as $offer) {
-            /** @var Collection<int, DiscountRule> $pharmacyDiscounts */
-            $pharmacyDiscounts = $discounts->get($offer->pharmacy_id, new Collection);
-            $offer->setRelation('sheetDiscounts', $pharmacyDiscounts);
+            foreach ($uploadOffers as $offer) {
+                /** @var Collection<int, DiscountRule> $pharmacyDiscounts */
+                $pharmacyDiscounts = $discounts->get($offer->pharmacy_id, new Collection);
+                $offer->setRelation('sheetDiscounts', $pharmacyDiscounts);
+            }
         }
     }
 }

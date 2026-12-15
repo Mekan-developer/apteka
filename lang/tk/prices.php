@@ -96,4 +96,9 @@ return [
         '%' => '%',
     ],
 
+    'match_decisions' => [
+        'merge' => 'bir pozisiýa',
+        'reject' => 'dürli dermanlar',
+    ],
+
 ];

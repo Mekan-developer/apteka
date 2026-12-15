@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\PriceItem;
 use App\Models\PriceUpload;
 use App\Models\PriceUploadSheet;
+use App\Services\Analytics\PositionKey;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +105,7 @@ class PriceItemRepository
         float $skeletonScore,
         int $perPack,
     ): Collection {
-        [$relevantSql, $bindings] = $this->relevantSql($upload, $terms, $skeletons, $packCount, $threshold, $relativeGap, $skeletonScore);
+        [$relevantSql, $bindings] = $this->relevantSql([$upload->id], $terms, $skeletons, $packCount, $threshold, $relativeGap, $skeletonScore);
 
         $sql = <<<SQL
             {$relevantSql},
@@ -127,15 +128,16 @@ class PriceItemRepository
     }
 
     /**
-     * Each pharmacy's cheapest offer of every variant (dosage form, dose and pack size) of a searched drug.
-     * Variants are merged and ranked by the search service; every item carries its "score" and "best_score".
+     * Every product of the given uploads relevant to a searched drug, cheapest first. Grouping into positions
+     * (dosage form, dose, pack size) is left to the search service; every item carries its "score".
      *
+     * @param  list<int>  $uploadIds
      * @param  non-empty-list<string>  $terms  The searched name first, then its synonyms; each counts as a full match.
      * @param  list<string>  $skeletons  The consonants of every spelling of the searched name.
      * @return Collection<int, PriceItem>
      */
-    public function cheapestOffersPerVariant(
-        PriceUpload $upload,
+    public function relevantOffers(
+        array $uploadIds,
         array $terms,
         array $skeletons,
         ?int $packCount,
@@ -143,21 +145,171 @@ class PriceItemRepository
         float $relativeGap,
         float $skeletonScore,
     ): Collection {
-        [$relevantSql, $bindings] = $this->relevantSql($upload, $terms, $skeletons, $packCount, $threshold, $relativeGap, $skeletonScore);
+        if ($uploadIds === []) {
+            return new Collection;
+        }
+
+        [$relevantSql, $bindings] = $this->relevantSql($uploadIds, $terms, $skeletons, $packCount, $threshold, $relativeGap, $skeletonScore);
 
         $sql = <<<SQL
             {$relevantSql}
-            select distinct on (dosage_form, dose, pack_count, pharmacy_id) *
-            from relevant
-            order by dosage_form, dose, pack_count, pharmacy_id, effective_price, score desc
+            select * from relevant
+            order by effective_price, id
             SQL;
 
-        return $this->withTrigramThreshold($threshold, fn (): Collection => PriceItem::fromQuery($sql, $bindings)
-            ->load('pharmacy'));
+        return $this->withTrigramThreshold($threshold, fn (): Collection => PriceItem::fromQuery($sql, $bindings));
     }
 
     /**
-     * The products of the upload relevant to a searched drug, as a "relevant" CTE: candidates by whole-word
+     * Which pharmacies have products in each of the uploads.
+     *
+     * @param  list<int>  $uploadIds
+     * @return array<int, list<int>> Upload id => pharmacy ids.
+     */
+    public function pharmacyIdsByUpload(array $uploadIds): array
+    {
+        if ($uploadIds === []) {
+            return [];
+        }
+
+        $pharmacies = array_fill_keys($uploadIds, []);
+
+        foreach (PriceItem::query()
+            ->whereIn('price_upload_id', $uploadIds)
+            ->distinct()
+            ->orderBy('pharmacy_id')
+            ->toBase()
+            ->get(['price_upload_id', 'pharmacy_id']) as $row) {
+            $pharmacies[(int) $row->price_upload_id][] = (int) $row->pharmacy_id;
+        }
+
+        return $pharmacies;
+    }
+
+    /**
+     * Each pharmacy's lowest price of every position (base name, form, dose, pack size) in each upload.
+     * A position listed without a valid price has price null: it is on sale, the price is unknown.
+     *
+     * @param  list<int>  $uploadIds
+     * @return list<object{base_name: string, dosage_form: string|null, dose: string|null, pack_count: int|null, price_upload_id: int, pharmacy_id: int, price: string|null}>
+     */
+    public function positionPrices(array $uploadIds): array
+    {
+        if ($uploadIds === []) {
+            return [];
+        }
+
+        /** @var list<object{base_name: string, dosage_form: string|null, dose: string|null, pack_count: int|null, price_upload_id: int, pharmacy_id: int, price: string|null}> */
+        return PriceItem::query()
+            ->whereIn('price_upload_id', $uploadIds)
+            ->where('base_name', '!=', '')
+            ->groupBy('base_name', 'dosage_form', 'dose', 'pack_count', 'price_upload_id', 'pharmacy_id')
+            ->select('base_name', 'dosage_form', 'dose', 'pack_count', 'price_upload_id', 'pharmacy_id')
+            ->selectRaw('min(effective_price) filter (where effective_price > 0) as price')
+            ->toBase()
+            ->get()
+            ->all();
+    }
+
+    /**
+     * The names the sheets give every position in the uploads, with how many products carry each.
+     *
+     * @param  list<int>  $uploadIds
+     * @return list<object{base_name: string, dosage_form: string|null, dose: string|null, pack_count: int|null, raw_name: string, offers: int}>
+     */
+    public function positionSpellings(array $uploadIds): array
+    {
+        if ($uploadIds === []) {
+            return [];
+        }
+
+        /** @var list<object{base_name: string, dosage_form: string|null, dose: string|null, pack_count: int|null, raw_name: string, offers: int}> */
+        return PriceItem::query()
+            ->whereIn('price_upload_id', $uploadIds)
+            ->where('base_name', '!=', '')
+            ->groupBy('base_name', 'dosage_form', 'dose', 'pack_count', 'raw_name')
+            ->select('base_name', 'dosage_form', 'dose', 'pack_count', 'raw_name')
+            ->selectRaw('count(*) as offers')
+            ->toBase()
+            ->get()
+            ->all();
+    }
+
+    /**
+     * Pairs of positions of the upload that may be one drug: names starting with the same word and similar
+     * by trigrams, the same pack size, and no form or dose contradicting the other. Score is the similarity
+     * in percent; one base name whose other position only leaves out the form or dose scores 98.
+     *
+     * @return list<object{base_a: string, form_a: string|null, dose_a: string|null, base_b: string, form_b: string|null, dose_b: string|null, pack_count: int|null, score: int}>
+     */
+    public function similarPositionPairs(PriceUpload $upload, int $minScore): array
+    {
+        $sql = <<<'SQL'
+            with positions as (
+                select distinct base_name, dosage_form, dose, pack_count, split_part(base_name, ' ', 1) as first_word
+                from price_items
+                where price_upload_id = ? and base_name <> ''
+            ),
+            pairs as (
+                select a.base_name as base_a, a.dosage_form as form_a, a.dose as dose_a,
+                    b.base_name as base_b, b.dosage_form as form_b, b.dose as dose_b, a.pack_count,
+                    case when a.base_name = b.base_name then 98
+                        else floor(100 * similarity(a.base_name, b.base_name))::int end as score
+                from positions a
+                join positions b on a.first_word = b.first_word
+                    and a.pack_count is not distinct from b.pack_count
+                    and (a.base_name, coalesce(a.dosage_form, ''), coalesce(a.dose, ''))
+                        < (b.base_name, coalesce(b.dosage_form, ''), coalesce(b.dose, ''))
+                where (a.dosage_form is null or b.dosage_form is null or a.dosage_form = b.dosage_form)
+                    and (a.dose is null or b.dose is null or a.dose = b.dose)
+            )
+            select * from pairs
+            where score >= ?
+            order by score desc, base_a, base_b
+            SQL;
+
+        /** @var list<object{base_a: string, form_a: string|null, dose_a: string|null, base_b: string, form_b: string|null, dose_b: string|null, pack_count: int|null, score: int}> */
+        return DB::select($sql, [$upload->id, $minScore]);
+    }
+
+    /**
+     * The cheapest offer of each position in the upload, with its pharmacy.
+     *
+     * @param  list<PositionKey>  $positions
+     * @param  list<int>  $excludedPharmacyIds
+     * @return Collection<int, PriceItem>
+     */
+    public function cheapestOfferPerPosition(PriceUpload $upload, array $positions, array $excludedPharmacyIds = []): Collection
+    {
+        if ($positions === []) {
+            return new Collection;
+        }
+
+        $values = implode(', ', array_fill(0, count($positions), '(?::text, ?::text, ?::text, ?::integer)'));
+        $bindings = array_merge(...array_map(fn (PositionKey $key): array => [
+            $key->baseName, $key->dosageForm->value ?? '', $key->dose ?? '', $key->packCount ?? -1,
+        ], $positions));
+        $excludedSql = $excludedPharmacyIds === []
+            ? ''
+            : 'and pi.pharmacy_id not in ('.implode(', ', array_fill(0, count($excludedPharmacyIds), '?')).')';
+
+        $sql = <<<SQL
+            select distinct on (pi.base_name, pi.dosage_form, pi.dose, pi.pack_count) pi.*
+            from price_items pi
+            join (values {$values}) as wanted(base_name, dosage_form, dose, pack_count)
+                on pi.base_name = wanted.base_name
+                and coalesce(pi.dosage_form, '') = wanted.dosage_form
+                and coalesce(pi.dose, '') = wanted.dose
+                and coalesce(pi.pack_count, -1) = wanted.pack_count
+            where pi.price_upload_id = ? and pi.effective_price > 0 {$excludedSql}
+            order by pi.base_name, pi.dosage_form, pi.dose, pi.pack_count, pi.effective_price, pi.id
+            SQL;
+
+        return PriceItem::fromQuery($sql, [...$bindings, $upload->id, ...$excludedPharmacyIds])->load('pharmacy');
+    }
+
+    /**
+     * The products of the uploads relevant to a searched drug, as a "relevant" CTE: candidates by whole-word
      * trigram similarity of the base name or active ingredient (or by consonants, for typos in vowels),
      * then only those close to the best match.
      *
@@ -165,12 +317,13 @@ class PriceItemRepository
      * The relative cutoff keeps a cheaper look-alike («Баралгин» for «аналгин») from outranking
      * the drug itself once the drug is found.
      *
+     * @param  non-empty-list<int>  $uploadIds
      * @param  non-empty-list<string>  $terms
      * @param  list<string>  $skeletons
      * @return array{0: string, 1: list<mixed>}
      */
     private function relevantSql(
-        PriceUpload $upload,
+        array $uploadIds,
         array $terms,
         array $skeletons,
         ?int $packCount,
@@ -212,7 +365,8 @@ class PriceItemRepository
             $matchBindings[] = $skeleton.'%';
         }
 
-        $filterBindings = [$upload->id];
+        $filterBindings = $uploadIds;
+        $uploadSql = implode(', ', array_fill(0, count($uploadIds), '?'));
         $packSql = '';
 
         if ($packCount !== null) {
@@ -227,7 +381,7 @@ class PriceItemRepository
             with candidates as (
                 select pi.*, greatest({$scoreSql}) as score
                 from price_items pi
-                where pi.price_upload_id = ?
+                where pi.price_upload_id in ({$uploadSql})
                     {$packSql}
                     and ({$matchSql})
             ),
@@ -345,14 +499,6 @@ class PriceItemRepository
 
             return $this->nameRows(DB::select($sql, [$term, $upload->id, $term, $limit]));
         });
-    }
-
-    /**
-     * How many pharmacies sell something in the upload.
-     */
-    public function countPharmacies(PriceUpload $upload): int
-    {
-        return (int) PriceItem::query()->whereBelongsTo($upload)->distinct()->count('pharmacy_id');
     }
 
     /**

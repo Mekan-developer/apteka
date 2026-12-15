@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'can' => [
                     'manageAdmins' => (bool) $request->user()?->can('manage-admins'),
+                    'managePrices' => (bool) $request->user()?->can('manage-prices'),
                 ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

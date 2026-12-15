@@ -18,6 +18,7 @@ export type Auth = {
     user: User;
     can: {
         manageAdmins: boolean;
+        managePrices: boolean;
     };
 };
 

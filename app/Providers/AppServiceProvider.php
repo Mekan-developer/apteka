@@ -43,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
 
         // The search box asks for names while the visitor types (once per 250 ms pause), so it gets more room.
         RateLimiter::for('drug-suggestions', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
+
+        // Every filter change of an analytics tab is a visit; exports are one more.
+        RateLimiter::for('analytics', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
+
+        // A bulk list of 20 000 lines arrives in parts of prices.analytics.bulk_max_names (200): 100 requests.
+        RateLimiter::for('bulk-price-matches', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
     }
 
     /**

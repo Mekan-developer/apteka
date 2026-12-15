@@ -213,6 +213,112 @@
     --sidebar: hsl(240 5.9% 10%);
 }
 
+/*
+ * The public search ("Поиск и цены"): an analytics look with one orange accent. Fills use #e67722 as in the
+ * design; text links use a darker shade (#a45116, 6.4:1 on white) to stay readable.
+ */
+.theme-analytics {
+    --background: #f4f6f8;
+    --foreground: #243245;
+    --card: #ffffff;
+    --card-foreground: #243245;
+    --popover: #ffffff;
+    --popover-foreground: #243245;
+    --primary: #e67722;
+    --primary-foreground: #ffffff;
+    --secondary: #eef2f6;
+    --secondary-foreground: #243245;
+    --muted: #eef2f6;
+    --muted-foreground: #5b6779;
+    --accent: #fff7ed;
+    --accent-foreground: #243245;
+    --border: #dce3eb;
+    --input: #cbd5e1;
+    --ring: #e67722;
+    --link: #a45116;
+    --positive: #16804a;
+    --negative: #bd3333;
+    --radius: 0.6875rem;
+}
+
+.dark .theme-analytics {
+    --background: #0f141a;
+    --foreground: #e2e8f0;
+    --card: #161d26;
+    --card-foreground: #e2e8f0;
+    --popover: #161d26;
+    --popover-foreground: #e2e8f0;
+    --primary: #ee8a3f;
+    --primary-foreground: #1c1006;
+    --secondary: #1f2833;
+    --secondary-foreground: #e2e8f0;
+    --muted: #1f2833;
+    --muted-foreground: #9aa8ba;
+    --accent: #2a1d12;
+    --accent-foreground: #f1f5f9;
+    --border: #2a3442;
+    --input: #3a4656;
+    --ring: #ee8a3f;
+    --link: #f4a261;
+    --positive: #4ade80;
+    --negative: #f87171;
+}
+
+@theme inline {
+    --color-link: var(--link);
+    --color-positive: var(--positive);
+    --color-negative: var(--negative);
+}
+
+/* Data tables of the search: sticky grey headers, thin row lines, numbers kept on one line. */
+@layer components {
+    .data-table {
+        @apply w-full border-collapse text-left text-[13px];
+    }
+
+    .data-table th {
+        @apply sticky top-0 z-[1] border-b bg-muted p-2.5 font-semibold whitespace-nowrap;
+    }
+
+    .data-table td {
+        @apply border-b p-2.5 align-top;
+    }
+
+    .data-table td.num,
+    .data-table th.num {
+        @apply text-right whitespace-nowrap tabular-nums;
+    }
+
+    /* The controls of the analytics tabs, as in the design: 36–40px high, 7px corners. */
+    .analytics-panel {
+        @apply rounded-[11px] border bg-card p-[18px];
+    }
+
+    .analytics-field {
+        @apply h-9 min-w-0 rounded-[7px] border border-input bg-card px-3 text-base transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 aria-invalid:border-destructive sm:text-sm;
+    }
+
+    .analytics-button {
+        @apply inline-flex h-9 items-center justify-center gap-2 rounded-[7px] border border-input bg-card px-3.5 font-medium whitespace-nowrap transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50;
+    }
+
+    .analytics-button-primary {
+        @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90;
+    }
+
+    .analytics-check {
+        @apply inline-flex min-h-9 cursor-pointer items-center gap-2;
+    }
+
+    .analytics-note {
+        @apply border-l-[3px] border-primary bg-accent px-3 py-2.5 leading-relaxed;
+    }
+
+    .analytics-link {
+        @apply text-left text-link underline underline-offset-2 hover:no-underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

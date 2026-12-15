@@ -36,7 +36,7 @@ const steps = ['search.how.step1', 'search.how.step2', 'search.how.step3'];
                         v-for="name in names"
                         :key="name"
                         variant="outline"
-                        class="min-h-11 rounded-full px-4 text-base capitalize"
+                        class="min-h-9 rounded-[7px] px-3 capitalize"
                         @click="emit('search', name)"
                     >
                         {{ name }}
@@ -52,7 +52,7 @@ const steps = ['search.how.step1', 'search.how.step2', 'search.how.step3'];
                     <li
                         v-for="(step, index) in steps"
                         :key="step"
-                        class="flex gap-3 rounded-2xl border bg-card p-4"
+                        class="flex gap-3 rounded-[10px] border bg-card p-3.5"
                     >
                         <span
                             class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary"
@@ -69,7 +69,7 @@ const steps = ['search.how.step1', 'search.how.step2', 'search.how.step3'];
 
         <div
             v-else
-            class="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-4 py-10 text-center"
+            class="flex flex-col items-center gap-4 rounded-[10px] border border-dashed px-4 py-10 text-center"
         >
             <component
                 :is="variant === 'error' ? CircleAlert : SearchX"
@@ -106,7 +106,7 @@ const steps = ['search.how.step1', 'search.how.step2', 'search.how.step3'];
                             v-for="name in names"
                             :key="name"
                             variant="outline"
-                            class="min-h-11 rounded-full px-4 capitalize"
+                            class="min-h-9 rounded-[7px] px-3 capitalize"
                             @click="emit('search', name)"
                         >
                             {{ name }}

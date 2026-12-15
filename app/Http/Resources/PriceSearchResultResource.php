@@ -8,6 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 
 /**
+ * The results table: the first positions found and how many there are in all.
+ *
  * @mixin PriceSearchResult
  */
 class PriceSearchResultResource extends JsonResource
@@ -20,12 +22,10 @@ class PriceSearchResultResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'groups' => PriceSearchGroupResource::collection($this->groups)->resolve($request),
-            'summary' => $this->groups === [] ? null : [
-                'variants_count' => count($this->groups),
-                'pharmacies_count' => $this->pharmaciesCount,
-                'lowest_price' => $this->lowestPrice,
-            ],
+            'positions' => PricePositionResource::collection(
+                array_slice($this->positions, 0, (int) config('prices.search.positions_shown')),
+            )->resolve($request),
+            'total' => count($this->positions),
             'corrected_to' => $this->correctedTo === null
                 ? null
                 : Str::ucfirst($this->correctedTo),

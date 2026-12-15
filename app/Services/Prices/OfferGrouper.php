@@ -7,30 +7,29 @@ use App\Models\PriceItem;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Groups the offers found for a drug into variants (dosage form, dose, pack size) and ranks the pharmacies
- * in each. Prices of different variants are never compared: «Азитромицин 500мг таб №3» and a 200мг/5мл
+ * Groups the offers found for a drug into positions (dosage form, dose, pack size) over all shown uploads.
+ * Prices of different positions are never compared: «Азитромицин 500мг таб №3» and a 200мг/5мл
  * suspension are different products.
  *
  * A name often leaves out the form or the dose («Азитромицин 500 мг №3»). Such an offer joins the only
- * variant it can belong to (the same pack size, nothing contradicting); when it could belong to several,
- * it stays a variant of its own rather than being compared with the wrong product.
+ * position it can belong to (the same pack size, nothing contradicting); when it could belong to several,
+ * it stays a position of its own rather than being compared with the wrong product.
  */
 final class OfferGrouper
 {
     /**
-     * @param  Collection<int, PriceItem>  $offers  Each pharmacy's cheapest offer per variant, every one with its "score".
-     * @param  int  $perGroup  How many pharmacies each variant shows.
-     * @param  float  $correctedBelow  A best score below this means the query was most likely misspelt.
-     * @param  DosageForm|null  $form  The form named in the query: variants of other forms are left out.
-     * @param  string|null  $dose  The dose named in the query, e.g. «500мг»: variants with other doses are left out.
+     * @param  Collection<int, PriceItem>  $offers  Relevant offers of the shown uploads, cheapest first, each with its "score".
+     * @param  list<int>  $uploadIds  The shown uploads, oldest first; the last one holds the current prices.
+     * @param  DosageForm|null  $form  The form named in the query: positions of other forms are left out.
+     * @param  string|null  $dose  The dose named in the query, e.g. «500мг»: positions with other doses are left out.
+     * @return list<PricePosition> The most relevant first, then those sold now by more pharmacies.
      */
     public function group(
         Collection $offers,
-        int $perGroup,
-        float $correctedBelow,
+        array $uploadIds,
         ?DosageForm $form = null,
         ?string $dose = null,
-    ): PriceSearchResult {
+    ): array {
         $variants = [];
 
         foreach ($offers as $offer) {
@@ -44,9 +43,7 @@ final class OfferGrouper
             $offersByVariant[$this->targetKey($this->variantOf($offer), $variants)][] = $offer;
         }
 
-        $groups = [];
-        $pharmacyIds = [];
-        $lowestPrice = null;
+        $positions = [];
 
         foreach ($offersByVariant as $key => $variantOffers) {
             $variant = $variants[$key];
@@ -55,38 +52,32 @@ final class OfferGrouper
                 continue;
             }
 
-            $ranked = $this->cheapestPerPharmacy($variantOffers);
-            $shown = array_slice($ranked, 0, $perGroup);
-            $cheapest = (float) $shown[0]->effective_price;
+            usort($variantOffers, fn (PriceItem $a, PriceItem $b): int => [(float) $a->effective_price, $a->id]
+                <=> [(float) $b->effective_price, $b->id]);
 
-            foreach ($shown as $index => $offer) {
-                $offer->setAttribute('place', $index + 1);
-                $offer->setAttribute('price_difference', number_format((float) $offer->effective_price - $cheapest, 2, '.', ''));
-            }
-
-            foreach ($ranked as $offer) {
-                $pharmacyIds[$offer->pharmacy_id] = true;
-            }
-
-            $lowestPrice = $lowestPrice === null || $cheapest < (float) $lowestPrice ? $shown[0]->effective_price : $lowestPrice;
-
-            $groups[] = new PriceSearchGroup(
+            $positions[] = new PricePosition(
                 drugName: $this->drugName($variantOffers),
                 dosageForm: $variant['form'],
                 dose: $variant['dose'],
                 packCount: $variant['pack'],
-                offers: new Collection($shown),
-                pharmaciesCount: count($ranked),
+                offers: new Collection($variantOffers),
+                uploadIds: $uploadIds,
                 relevance: max(array_map(fn (PriceItem $offer): float => (float) $offer->getAttribute('score'), $variantOffers)),
             );
         }
 
-        usort($groups, fn (PriceSearchGroup $a, PriceSearchGroup $b): int => [round($b->relevance, 2), $b->pharmaciesCount, $a->packCount ?? PHP_INT_MAX, $a->key()]
-            <=> [round($a->relevance, 2), $a->pharmaciesCount, $b->packCount ?? PHP_INT_MAX, $b->key()]);
+        $current = $uploadIds === [] ? null : $uploadIds[array_key_last($uploadIds)];
+        $rank = fn (PricePosition $position): array => [
+            -round($position->relevance, 2),
+            $current === null ? 0 : -$position->pharmaciesIn($current),
+            -$position->pharmaciesCount(),
+            $position->packCount ?? PHP_INT_MAX,
+            $position->key(),
+        ];
 
-        $correctedTo = $groups !== [] && $groups[0]->relevance < $correctedBelow ? $groups[0]->drugName : null;
+        usort($positions, fn (PricePosition $a, PricePosition $b): int => $rank($a) <=> $rank($b));
 
-        return new PriceSearchResult($groups, count($pharmacyIds), $lowestPrice, $correctedTo);
+        return $positions;
     }
 
     /**
@@ -148,7 +139,7 @@ final class OfferGrouper
     }
 
     /**
-     * Variants the query rules out: «азитромицин суспензия» leaves out tablets. A variant whose names
+     * Positions the query rules out: «азитромицин суспензия» leaves out tablets. A position whose names
      * do not say may still be it, so it stays.
      *
      * @param  array{form: DosageForm|null, dose: string|null, pack: int|null}  $variant
@@ -167,28 +158,7 @@ final class OfferGrouper
     }
 
     /**
-     * Cheapest first; a pharmacy whose offers of several merged variants met here counts once.
-     *
-     * @param  list<PriceItem>  $offers
-     * @return non-empty-list<PriceItem>
-     */
-    private function cheapestPerPharmacy(array $offers): array
-    {
-        usort($offers, fn (PriceItem $a, PriceItem $b): int => [(float) $a->effective_price, -(float) $a->getAttribute('score'), $a->id]
-            <=> [(float) $b->effective_price, -(float) $b->getAttribute('score'), $b->id]);
-
-        $cheapest = [];
-
-        foreach ($offers as $offer) {
-            $cheapest[$offer->pharmacy_id] ??= $offer;
-        }
-
-        /** @var non-empty-list<PriceItem> */
-        return array_values($cheapest);
-    }
-
-    /**
-     * The leading words every product of the variant shares («азитромицин» for «азитромицин сандоз» and
+     * The leading words every product of the position shares («азитромицин» for «азитромицин сандоз» and
      * «азитромицин велфарм»); the most frequent name when they share none (a brand next to its ingredient).
      *
      * @param  list<PriceItem>  $offers

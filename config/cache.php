@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Analytics\CatalogueGroup;
+use App\Services\Analytics\PriceCatalogue;
 use Illuminate\Support\Str;
 
 return [
@@ -128,9 +130,13 @@ return [
     | This value determines the classes that can be unserialized from cache
     | storage. By default, no PHP classes will be unserialized from your
     | cache to prevent gadget chain attacks if your APP_KEY is leaked.
+    | Only the price analytics catalogue is kept as objects.
     |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        PriceCatalogue::class,
+        CatalogueGroup::class,
+    ],
 
 ];
