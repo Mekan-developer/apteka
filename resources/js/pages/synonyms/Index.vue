@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
+import { watchEffect } from 'vue';
 import DrugSynonymController from '@/actions/App/Http/Controllers/DrugSynonymController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -16,8 +17,10 @@ defineProps<{
 
 const { t } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [{ title: t('synonyms.title'), href: index() }],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [{ title: t('synonyms.title'), href: index() }],
+    });
 });
 </script>
 

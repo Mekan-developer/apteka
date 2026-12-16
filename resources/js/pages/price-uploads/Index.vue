@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, setLayoutProps } from '@inertiajs/vue3';
+import { watchEffect } from 'vue';
 import PriceUploadController from '@/actions/App/Http/Controllers/PriceUploadController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -18,8 +19,10 @@ defineProps<{
 
 const { t, locale } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [{ title: t('price_uploads.title'), href: index() }],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [{ title: t('price_uploads.title'), href: index() }],
+    });
 });
 
 function formatDate(date: string | null): string {

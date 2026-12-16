@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
@@ -15,13 +15,15 @@ import { send } from '@/routes/verification';
 
 const { t } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [
-        {
-            title: t('settings.profile.head'),
-            href: edit(),
-        },
-    ],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            {
+                title: t('settings.profile.head'),
+                href: edit(),
+            },
+        ],
+    });
 });
 
 const page = usePage();

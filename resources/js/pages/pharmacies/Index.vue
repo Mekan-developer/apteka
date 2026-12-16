@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import { Star } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
 import PharmacyController from '@/actions/App/Http/Controllers/PharmacyController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,10 @@ const props = defineProps<{
 
 const { t } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [{ title: t('pharmacies.title'), href: index() }],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [{ title: t('pharmacies.title'), href: index() }],
+    });
 });
 
 const filter = ref('');

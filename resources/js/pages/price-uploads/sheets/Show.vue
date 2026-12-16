@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps, usePoll } from '@inertiajs/vue3';
 import { ChevronDown, Info } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
 import PriceUploadSheetController from '@/actions/App/Http/Controllers/PriceUploadSheetController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -41,18 +41,23 @@ const helpPoints = [
     'price_uploads.sheet.help.search',
 ];
 
-setLayoutProps({
-    breadcrumbs: [
-        { title: t('price_uploads.title'), href: index() },
-        { title: props.upload.original_filename, href: show(props.upload.id) },
-        {
-            title: props.sheet.sheet_name,
-            href: showSheet({
-                price_upload: props.upload.id,
-                sheet: props.sheet.id,
-            }),
-        },
-    ],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            { title: t('price_uploads.title'), href: index() },
+            {
+                title: props.upload.original_filename,
+                href: show(props.upload.id),
+            },
+            {
+                title: props.sheet.sheet_name,
+                href: showSheet({
+                    price_upload: props.upload.id,
+                    sheet: props.sheet.id,
+                }),
+            },
+        ],
+    });
 });
 
 const columnCount = computed(() =>

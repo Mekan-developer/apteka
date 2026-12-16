@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PharmacyName from '@/components/PharmacyName.vue';
@@ -19,8 +19,12 @@ const props = defineProps<{
 
 const { t, locale } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [{ title: t('price_history.title'), href: priceHistory() }],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            { title: t('price_history.title'), href: priceHistory() },
+        ],
+    });
 });
 
 // Oldest on the left, so the price reads as a timeline.

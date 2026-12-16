@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, setLayoutProps, usePoll } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { computed, watch, watchEffect } from 'vue';
 import PriceUploadController from '@/actions/App/Http/Controllers/PriceUploadController';
 import Heading from '@/components/Heading.vue';
 import PriceUploadSheetStatusBadge from '@/components/PriceUploadSheetStatusBadge.vue';
@@ -27,11 +27,16 @@ const props = defineProps<{
 
 const { t } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [
-        { title: t('price_uploads.title'), href: index() },
-        { title: props.upload.original_filename, href: show(props.upload.id) },
-    ],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            { title: t('price_uploads.title'), href: index() },
+            {
+                title: props.upload.original_filename,
+                href: show(props.upload.id),
+            },
+        ],
+    });
 });
 
 const isImporting = computed(() =>

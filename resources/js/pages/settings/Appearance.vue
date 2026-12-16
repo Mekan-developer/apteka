@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, setLayoutProps } from '@inertiajs/vue3';
+import { watchEffect } from 'vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
 import { useTrans } from '@/composables/useTrans';
@@ -7,13 +8,15 @@ import { edit } from '@/routes/appearance';
 
 const { t } = useTrans();
 
-setLayoutProps({
-    breadcrumbs: [
-        {
-            title: t('settings.appearance.head'),
-            href: edit(),
-        },
-    ],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            {
+                title: t('settings.appearance.head'),
+                href: edit(),
+            },
+        ],
+    });
 });
 </script>
 
