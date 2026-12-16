@@ -6,6 +6,7 @@ use App\Actions\Admins\CreateAdminAction;
 use App\Actions\Admins\DeleteAdminAction;
 use App\Actions\Admins\ListAdminsAction;
 use App\Actions\Admins\ToggleAdminStatusAction;
+use App\Enums\UserRole;
 use App\Http\Requests\Admins\StoreAdminRequest;
 use App\Http\Resources\AdminResource;
 use App\Models\User;
@@ -16,23 +17,24 @@ use Inertia\Response;
 class AdminController extends Controller
 {
     /**
-     * Show every admin account to the super admin.
+     * Show every account.
      */
     public function index(ListAdminsAction $listAdmins): Response
     {
         return Inertia::render('admins/Index', [
             'admins' => AdminResource::collection($listAdmins->handle())->resolve(),
+            'roles' => UserRole::assignable(),
         ]);
     }
 
     /**
-     * Create an admin who can sign in right away.
+     * Create an account that can sign in right away.
      */
     public function store(StoreAdminRequest $request, CreateAdminAction $createAdmin): RedirectResponse
     {
         /** @var array{name: string, email: string, password: string} $attributes */
-        $attributes = $request->validated();
-        $admin = $createAdmin->handle($attributes);
+        $attributes = $request->safe()->only(['name', 'email', 'password']);
+        $admin = $createAdmin->handle($attributes, $request->role());
 
         notify('success', __('messages.admin_created', ['name' => $admin->name]));
 
@@ -40,7 +42,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Deactivate or activate an admin.
+     * Deactivate or activate an account.
      */
     public function toggleStatus(User $admin, ToggleAdminStatusAction $toggleStatus): RedirectResponse
     {
@@ -52,7 +54,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Delete an admin account.
+     * Delete an account.
      */
     public function destroy(User $admin, DeleteAdminAction $deleteAdmin): RedirectResponse
     {

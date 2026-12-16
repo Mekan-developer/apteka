@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'admin';
+export type UserRole = 'super_admin' | 'admin' | 'chief' | 'employee';
 
 export type User = {
     id: number;
@@ -17,8 +17,8 @@ export type User = {
 export type Auth = {
     user: User;
     can: {
-        manageAdmins: boolean;
         managePrices: boolean;
+        manageAdmins: boolean;
     };
 };
 

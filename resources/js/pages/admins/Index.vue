@@ -1,242 +1,150 @@
 <script setup lang="ts">
-import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
-import AdminController from '@/actions/App/Http/Controllers/AdminController';
+import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
+import { UserPlus } from '@lucide/vue';
+import { ref, watchEffect } from 'vue';
+import CreateUserDialog from '@/components/admins/CreateUserDialog.vue';
+import RoleIcon from '@/components/admins/RoleIcon.vue';
+import UserActions from '@/components/admins/UserActions.vue';
 import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
-import PasswordInput from '@/components/PasswordInput.vue';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useInitials } from '@/composables/useInitials';
 import { useTrans } from '@/composables/useTrans';
 import { index } from '@/routes/admins';
-import type { Admin } from '@/types';
+import type { Admin, UserRole } from '@/types';
 
 defineProps<{
     admins: Admin[];
+    /** The roles a new account may get. */
+    roles: UserRole[];
 }>();
 
+const page = usePage();
 const { t } = useTrans();
+const { getInitials } = useInitials();
 
-setLayoutProps({
-    breadcrumbs: [{ title: t('admins.title'), href: index() }],
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [{ title: t('admins.title'), href: index() }],
+    });
 });
+
+const creating = ref(false);
 </script>
 
 <template>
     <Head :title="t('admins.title')" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4">
-        <Heading
-            :title="t('admins.title')"
-            :description="t('admins.description')"
-        />
-
-        <div class="overflow-x-auto rounded-xl border">
-            <table class="w-full text-sm">
-                <thead class="bg-muted/50 text-left text-muted-foreground">
-                    <tr>
-                        <th class="px-4 py-2 font-medium">
-                            {{ t('admins.name') }}
-                        </th>
-                        <th class="px-4 py-2 font-medium">
-                            {{ t('admins.email') }}
-                        </th>
-                        <th class="px-4 py-2 font-medium">
-                            {{ t('admins.columns.role') }}
-                        </th>
-                        <th class="px-4 py-2 font-medium">
-                            {{ t('admins.columns.status') }}
-                        </th>
-                        <th class="px-4 py-2 text-right font-medium">
-                            {{ t('admins.columns.actions') }}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="admin in admins"
-                        :key="admin.id"
-                        class="border-t"
-                    >
-                        <td class="px-4 py-2 font-medium">{{ admin.name }}</td>
-                        <td class="px-4 py-2">{{ admin.email }}</td>
-                        <td class="px-4 py-2">
-                            <Badge
-                                :variant="
-                                    admin.role === 'super_admin'
-                                        ? 'default'
-                                        : 'outline'
-                                "
-                            >
-                                {{ t(`admins.roles.${admin.role}`) }}
-                            </Badge>
-                        </td>
-                        <td class="px-4 py-2">
-                            <Badge
-                                :variant="
-                                    admin.is_active ? 'outline' : 'destructive'
-                                "
-                            >
-                                {{
-                                    admin.is_active
-                                        ? t('admins.active')
-                                        : t('admins.inactive')
-                                }}
-                            </Badge>
-                        </td>
-                        <td class="px-4 py-2">
-                            <div
-                                v-if="admin.can_manage"
-                                class="flex justify-end gap-2"
-                            >
-                                <Form
-                                    v-bind="
-                                        AdminController.toggleStatus.form(
-                                            admin.id,
-                                        )
-                                    "
-                                    :options="{ preserveScroll: true }"
-                                    v-slot="{ processing }"
-                                >
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        :disabled="processing"
-                                    >
-                                        {{
-                                            admin.is_active
-                                                ? t('admins.deactivate')
-                                                : t('admins.activate')
-                                        }}
-                                    </Button>
-                                </Form>
-
-                                <Dialog>
-                                    <DialogTrigger as-child>
-                                        <Button
-                                            variant="destructive"
-                                            size="sm"
-                                            >{{ t('admins.delete') }}</Button
-                                        >
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <Form
-                                            v-bind="
-                                                AdminController.destroy.form(
-                                                    admin.id,
-                                                )
-                                            "
-                                            :options="{ preserveScroll: true }"
-                                            class="space-y-6"
-                                            v-slot="{ processing }"
-                                        >
-                                            <DialogHeader class="space-y-3">
-                                                <DialogTitle>{{
-                                                    t('admins.delete_title')
-                                                }}</DialogTitle>
-                                                <DialogDescription>
-                                                    {{
-                                                        t(
-                                                            'admins.delete_description',
-                                                            {
-                                                                name: admin.name,
-                                                            },
-                                                        )
-                                                    }}
-                                                </DialogDescription>
-                                            </DialogHeader>
-                                            <DialogFooter class="gap-2">
-                                                <DialogClose as-child>
-                                                    <Button
-                                                        variant="secondary"
-                                                        >{{
-                                                            t('admins.cancel')
-                                                        }}</Button
-                                                    >
-                                                </DialogClose>
-                                                <Button
-                                                    type="submit"
-                                                    variant="destructive"
-                                                    :disabled="processing"
-                                                >
-                                                    {{ t('admins.delete') }}
-                                                </Button>
-                                            </DialogFooter>
-                                        </Form>
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+    <div class="flex w-full max-w-5xl flex-1 flex-col gap-6 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading
+                class="mb-0!"
+                :title="t('admins.title')"
+                :description="t('admins.description')"
+            />
+            <Button data-test="add-user-button" @click="creating = true">
+                <UserPlus aria-hidden="true" />
+                {{ t('admins.add') }}
+            </Button>
         </div>
 
-        <section class="max-w-xl space-y-4 rounded-xl border p-4">
-            <Heading variant="small" :title="t('admins.create_title')" />
-
-            <Form
-                v-bind="AdminController.store.form()"
-                reset-on-success
-                class="space-y-4"
-                v-slot="{ errors, processing }"
+        <ul class="divide-y rounded-xl border bg-card">
+            <li
+                v-for="admin in admins"
+                :key="admin.id"
+                class="flex flex-wrap items-center gap-x-4 gap-y-3 p-4"
             >
-                <div class="grid gap-2">
-                    <Label for="name">{{ t('admins.name') }}</Label>
-                    <Input id="name" name="name" required autocomplete="off" />
-                    <InputError :message="errors.name" />
+                <div
+                    class="flex min-w-0 flex-1 basis-64 items-center gap-3"
+                    :class="admin.is_active ? '' : 'opacity-60'"
+                >
+                    <Avatar class="size-10">
+                        <AvatarFallback class="text-sm font-medium">{{
+                            getInitials(admin.name)
+                        }}</AvatarFallback>
+                    </Avatar>
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-2 font-medium">
+                            <span class="truncate">{{ admin.name }}</span>
+                            <Badge
+                                v-if="admin.id === page.props.auth.user.id"
+                                variant="secondary"
+                                >{{ t('admins.you') }}</Badge
+                            >
+                        </p>
+                        <p class="truncate text-sm text-muted-foreground">
+                            {{ admin.email }}
+                        </p>
+                    </div>
                 </div>
 
-                <div class="grid gap-2">
-                    <Label for="email">{{ t('admins.email') }}</Label>
-                    <Input
-                        id="email"
-                        type="email"
-                        name="email"
-                        required
-                        autocomplete="off"
+                <p
+                    class="flex items-center gap-2 text-sm sm:w-48"
+                    :title="t(`admins.role_hints.${admin.role}`)"
+                >
+                    <RoleIcon
+                        :role="admin.role"
+                        class="size-4 shrink-0 text-muted-foreground"
                     />
-                    <InputError :message="errors.email" />
-                </div>
+                    {{ t(`admins.roles.${admin.role}`) }}
+                </p>
 
-                <div class="grid gap-2">
-                    <Label for="password">{{ t('admins.password') }}</Label>
-                    <PasswordInput
-                        id="password"
-                        name="password"
-                        required
-                        autocomplete="new-password"
+                <p
+                    class="flex items-center gap-2 text-sm sm:w-36"
+                    :class="admin.is_active ? '' : 'text-destructive'"
+                >
+                    <span
+                        class="size-2 shrink-0 rounded-full"
+                        :class="
+                            admin.is_active
+                                ? 'bg-emerald-500'
+                                : 'bg-destructive'
+                        "
+                        aria-hidden="true"
                     />
-                    <InputError :message="errors.password" />
-                </div>
+                    {{
+                        t(admin.is_active ? 'admins.active' : 'admins.inactive')
+                    }}
+                </p>
 
-                <div class="grid gap-2">
-                    <Label for="password_confirmation">{{
-                        t('admins.password_confirmation')
-                    }}</Label>
-                    <PasswordInput
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        required
-                        autocomplete="new-password"
-                    />
+                <div
+                    class="flex sm:w-48 sm:justify-end"
+                    :class="admin.can_manage ? '' : 'max-sm:hidden'"
+                >
+                    <UserActions v-if="admin.can_manage" :admin="admin" />
                 </div>
+            </li>
 
-                <Button :disabled="processing" data-test="create-admin-button">
-                    {{ t('admins.create_button') }}
-                </Button>
-            </Form>
+            <li
+                v-if="admins.length === 1"
+                class="p-6 text-center text-sm text-muted-foreground"
+            >
+                {{ t('admins.only_you') }}
+            </li>
+        </ul>
+
+        <section class="space-y-3" aria-labelledby="roles-title">
+            <h3 id="roles-title" class="font-medium">
+                {{ t('admins.roles_title') }}
+            </h3>
+            <dl class="grid gap-3 sm:grid-cols-2">
+                <div
+                    v-for="role in [...roles, 'super_admin'] as UserRole[]"
+                    :key="role"
+                    class="rounded-xl border p-4 text-sm"
+                >
+                    <dt class="flex items-center gap-2 font-medium">
+                        <RoleIcon :role="role" class="size-4 text-primary" />
+                        {{ t(`admins.roles.${role}`) }}
+                    </dt>
+                    <dd class="mt-1.5 leading-relaxed text-muted-foreground">
+                        {{ t(`admins.role_hints.${role}`) }}
+                    </dd>
+                </div>
+            </dl>
         </section>
+
+        <CreateUserDialog v-model:open="creating" :roles="roles" />
     </div>
 </template>

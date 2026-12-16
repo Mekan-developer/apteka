@@ -52,16 +52,22 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Who may do what. Every account is an admin; deactivated ones are signed out by EnsureUserIsActive.
+     * Who may do what (see UserRole). Deactivated accounts are signed out by EnsureUserIsActive.
      */
     protected function configureGates(): void
     {
-        Gate::define('manage-prices', fn (User $user): bool => in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin], true));
+        // Where a drug is cheaper: open to every role.
+        Gate::define('view-prices', fn (User $user): bool => true);
 
-        Gate::define('manage-admins', fn (User $user): bool => $user->isSuperAdmin());
+        // Analytics, price history, price lists, synonyms and pharmacies.
+        Gate::define('manage-prices', fn (User $user): bool => $user->role->managesPrices());
 
-        // A super admin manages admins only: never their own account or another super admin.
-        Gate::define('manage-admin', fn (User $user, User $admin): bool => $user->isSuperAdmin() && $admin->role === UserRole::Admin);
+        Gate::define('manage-admins', fn (User $user): bool => $user->role->managesAccounts());
+
+        // Never their own account or a super admin, so somebody can always sign in and manage the others.
+        Gate::define('manage-admin', fn (User $user, User $admin): bool => $user->role->managesAccounts()
+            && ! $user->is($admin)
+            && in_array($admin->role, UserRole::assignable(), true));
     }
 
     /**

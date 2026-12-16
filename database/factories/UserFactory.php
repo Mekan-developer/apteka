@@ -40,7 +40,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user manages the other admins.
+     * Indicate that the user is an admin whose account nobody can close.
      */
     public function superAdmin(): static
     {
@@ -50,7 +50,27 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the super admin has deactivated the account.
+     * Indicate that the user opens everything except the accounts.
+     */
+    public function chief(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Chief,
+        ]);
+    }
+
+    /**
+     * Indicate that the user only finds where a drug is cheaper.
+     */
+    public function employee(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Employee,
+        ]);
+    }
+
+    /**
+     * Indicate that an admin has deactivated the account.
      */
     public function inactive(): static
     {

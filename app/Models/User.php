@@ -46,11 +46,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(PriceUpload::class);
     }
 
-    public function isSuperAdmin(): bool
-    {
-        return $this->role === UserRole::SuperAdmin;
-    }
-
     /**
      * Get the attributes that should be cast.
      *

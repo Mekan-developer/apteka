@@ -25,7 +25,7 @@ Route::get('/', HomeController::class)->middleware('auth')->name('home');
 Route::put('locale', LocaleController::class)->name('locale.update');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('cheapest-prices', CheapestPriceController::class)->middleware(['can:manage-prices', 'throttle:search'])->name('cheapest-prices');
+    Route::get('cheapest-prices', CheapestPriceController::class)->middleware(['can:view-prices', 'throttle:search'])->name('cheapest-prices');
 
     Route::middleware('can:manage-prices')->group(function () {
         Route::get('price-history', PriceHistoryController::class)->name('price-history');

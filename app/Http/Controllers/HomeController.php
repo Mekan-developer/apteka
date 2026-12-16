@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 class HomeController extends Controller
 {
     /**
-     * The first page after signing in: the price uploads for those who manage them, the price search for the others.
+     * The first page after signing in: the price uploads for those who manage them, the price search for employees.
      */
     public function __invoke(Request $request): RedirectResponse
     {

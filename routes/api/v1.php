@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('ping', PingController::class)->name('ping');
 
 // Prices are for signed-in users only. The admin panel calls these from the browser, so they share its session ("web").
-Route::middleware(['web', 'auth', 'verified', 'can:manage-prices'])->group(function () {
+Route::middleware(['web', 'auth', 'verified', 'can:view-prices'])->group(function () {
     Route::get('drug-suggestions', DrugSuggestionController::class)->middleware('throttle:drug-suggestions')->name('drug-suggestions');
 
-    Route::post('bulk-price-matches', BulkPriceMatchController::class)->middleware('throttle:bulk-price-matches')->name('bulk-price-matches');
+    Route::post('bulk-price-matches', BulkPriceMatchController::class)->middleware(['can:manage-prices', 'throttle:bulk-price-matches'])->name('bulk-price-matches');
 });

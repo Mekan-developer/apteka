@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admins;
 
 use App\Concerns\PasswordValidationRules;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,6 +24,12 @@ class StoreAdminRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => $this->passwordRules(),
+            'role' => ['required', Rule::enum(UserRole::class)->only(UserRole::assignable())],
         ];
+    }
+
+    public function role(): UserRole
+    {
+        return UserRole::from($this->validated('role'));
     }
 }

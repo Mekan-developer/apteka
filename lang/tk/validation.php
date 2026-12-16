@@ -186,6 +186,7 @@ return [
         'name' => 'Ady',
         'email' => 'E-poçta',
         'password' => 'Açar sözi',
+        'role' => 'Roly',
         'password_confirmation' => 'Açar sözüni tassyklamak',
         'current_password' => 'Häzirki açar sözi',
         'locale' => 'Dil',

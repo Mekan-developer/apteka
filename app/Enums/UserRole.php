@@ -3,11 +3,34 @@
 namespace App\Enums;
 
 /**
- * Every account belongs to an administrator: there is no public registration.
- * Both roles work with price uploads; only the super admin manages the other admins.
+ * Accounts are created by an admin: there is no public registration.
+ * An employee only finds where a drug is cheaper, a chief opens everything except the accounts, an admin opens everything.
+ * The super admin is an admin whose account nobody can deactivate or delete.
  */
 enum UserRole: string
 {
     case SuperAdmin = 'super_admin';
     case Admin = 'admin';
+    case Chief = 'chief';
+    case Employee = 'employee';
+
+    /**
+     * The roles a new account may get, from the fewest rights to the most.
+     *
+     * @return list<self>
+     */
+    public static function assignable(): array
+    {
+        return [self::Employee, self::Chief, self::Admin];
+    }
+
+    public function managesPrices(): bool
+    {
+        return in_array($this, [self::SuperAdmin, self::Admin, self::Chief], true);
+    }
+
+    public function managesAccounts(): bool
+    {
+        return in_array($this, [self::SuperAdmin, self::Admin], true);
+    }
 }

@@ -186,6 +186,7 @@ return [
         'name' => 'Имя',
         'email' => 'Email',
         'password' => 'Пароль',
+        'role' => 'Роль',
         'password_confirmation' => 'Подтверждение пароля',
         'current_password' => 'Текущий пароль',
         'locale' => 'Язык',
