@@ -7,8 +7,10 @@ import KpiCards from '@/components/search/KpiCards.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
 import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { formatDayMonth, formatNumber, formatSigned } from '@/lib/format';
+import { assortment as assortmentRoute } from '@/routes/analytics';
 import type {
     AssortmentFilter,
     AssortmentReport,
@@ -27,6 +29,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.assortment', assortmentRoute());
 const { isKey } = useKeyPharmacies();
 
 const supplierGroups = computed(() =>

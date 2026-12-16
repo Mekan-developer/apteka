@@ -1,6 +1,11 @@
 <?php
 
 use App\Models\PriceUpload;
+use App\Models\User;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
 
 test('names starting with the typed letters are suggested, those sold by more pharmacies first', function () {
     $upload = PriceUpload::factory()->active()->create();

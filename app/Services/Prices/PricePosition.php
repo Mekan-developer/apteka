@@ -62,6 +62,16 @@ final readonly class PricePosition
     }
 
     /**
+     * Each pharmacy's cheapest offer in the upload, cheapest first.
+     *
+     * @return Collection<int, PriceItem>
+     */
+    public function cheapestPerPharmacyIn(int $uploadId): Collection
+    {
+        return $this->offers->where('price_upload_id', $uploadId)->unique('pharmacy_id')->values();
+    }
+
+    /**
      * The lowest price in the current upload, e.g. "12.50"; null when nobody sells the position now.
      */
     public function currentLowestPrice(): ?string

@@ -28,7 +28,11 @@ function twoPriceDates(): array
     return [$before, $now];
 }
 
-test('every public analytics tab opens without signing in and shares the compared dates', function (string $route, string $component) {
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
+
+test('every analytics tab opens and shares the compared dates', function (string $route, string $component) {
     [$before, $now] = twoPriceDates();
 
     $this->get(route($route))
@@ -36,7 +40,6 @@ test('every public analytics tab opens without signing in and shares the compare
         ->assertInertia(fn (Assert $page) => $page
             ->component($component)
             ->where('overview.dates', fn ($dates): bool => collect($dates)->pluck('upload_id')->all() === [$before->id, $now->id])
-            ->where('auth.can.managePrices', false)
         );
 })->with([
     'bulk' => ['analytics.bulk', 'analytics/Bulk'],
@@ -179,16 +182,11 @@ test('the audit tab lists how every sheet of the compared dates was read', funct
         );
 });
 
-test('signed-in admins see the matches tab, guests are sent to sign in', function () {
-    $this->get(route('analytics.matches.index'))->assertRedirect(route('login'));
-    $this->post(route('analytics.matches.store'))->assertRedirect(route('login'));
-
-    $this->actingAs(User::factory()->create())
-        ->get(route('analytics.matches.index'))
+test('the matches tab opens', function () {
+    $this->get(route('analytics.matches.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('analytics/Matches')
-            ->where('auth.can.managePrices', true)
         );
 });
 

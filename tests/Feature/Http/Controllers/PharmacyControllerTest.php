@@ -43,16 +43,17 @@ test('an admin marks a pharmacy as key and takes the mark away', function () {
     expect($pharmacy->refresh()->is_key)->toBeFalse();
 });
 
-test('visitors get the key pharmacies on the public pages and a changed mark shows right away', function (string $route) {
+test('the pages get the key pharmacies and a changed mark shows right away', function (string $route) {
     $pharmacy = Pharmacy::factory()->key()->create(['name' => 'MGA']);
     Pharmacy::factory()->create(['name' => 'M YOL ant']);
+    $this->actingAs(User::factory()->create());
 
     $this->get(route($route))->assertInertia(fn (Assert $page) => $page->where('keyPharmacies', ['MGA']));
 
     $pharmacy->forceFill(['is_key' => false])->save();
 
     $this->get(route($route))->assertInertia(fn (Assert $page) => $page->where('keyPharmacies', []));
-})->with(['home', 'analytics.bulk', 'analytics.market', 'analytics.assortment', 'analytics.audit']);
+})->with(['cheapest-prices', 'analytics.search', 'analytics.bulk', 'analytics.market', 'analytics.assortment', 'analytics.audit']);
 
 test('the price history marks the key pharmacies too', function () {
     Pharmacy::factory()->key()->create(['name' => 'MGA']);

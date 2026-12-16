@@ -198,6 +198,38 @@ export type PositionDetail = SearchPosition & {
     pharmacies: PositionPharmacy[];
 };
 
+/** One variant of the drug with its cheapest pharmacies: the page «Где лекарство дешевле». */
+export type CheapestVariant = {
+    key: string;
+    drug_name: string;
+    dosage_form: DosageForm | null;
+    dosage_form_label: string | null;
+    dose: string | null;
+    dose_label: string | null;
+    pack_count: number | null;
+    /** How many pharmacies sell the variant, also beyond the shown offers. */
+    pharmacies_count: number;
+    offers: SearchOffer[];
+};
+
+export type CheapestPrices = {
+    variants: CheapestVariant[];
+    summary: {
+        variants_count: number;
+        pharmacies_count: number;
+        lowest_price: string | null;
+    } | null;
+    /** The drug shown when the query was most likely misspelt. */
+    corrected_to: string | null;
+};
+
+/** The variants the user chose to see; null shows every value. */
+export type VariantFilter = {
+    form: DosageForm | null;
+    dose: string | null;
+    pack: number | null;
+};
+
 export type DrugSuggestion = {
     name: string;
     pharmacies_count: number;

@@ -1,10 +1,10 @@
+import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { router, useHttp } from '@inertiajs/vue3';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import DrugSuggestionController from '@/actions/App/Http/Controllers/Api/V1/DrugSuggestionController';
 import { useTrans } from '@/composables/useTrans';
 import { notify } from '@/lib/notifier';
-import { home } from '@/routes';
 import type { DrugSuggestion } from '@/types';
 
 /** Pause in typing after which the search box asks for names. */
@@ -32,6 +32,8 @@ export type UseDrugSearchReturn = {
 export function useDrugSearch(
     currentQuery: () => string,
     minLength: () => number,
+    /** The address of the page with the results for a query. */
+    resultsUrl: (query: string) => NonNullable<InertiaLinkProps['href']>,
 ): UseDrugSearchReturn {
     const { t } = useTrans();
     const text = ref(currentQuery());
@@ -107,7 +109,7 @@ export function useDrugSearch(
         lastQuery.value = q;
         clearSuggestions();
 
-        router.visit(home({ query: { q } }), {
+        router.visit(resultsUrl(q), {
             preserveState: true,
             onStart: () => {
                 searching.value = true;

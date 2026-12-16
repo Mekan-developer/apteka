@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Pages under this address (its tabs) keep the item highlighted. */
+    hasSubpages?: boolean;
 };

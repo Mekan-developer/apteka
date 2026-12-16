@@ -35,13 +35,13 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * The public search is open to anyone, so one visitor may not flood it.
+     * The price searches are heavy queries, so one user may not flood them.
      */
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
 
-        // The search box asks for names while the visitor types (once per 250 ms pause), so it gets more room.
+        // The search box asks for names while the user types (once per 250 ms pause), so it gets more room.
         RateLimiter::for('drug-suggestions', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
 
         // Every filter change of an analytics tab is a visit; exports are one more.

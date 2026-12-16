@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
+import LocaleSwitcher from '@/components/LocaleSwitcher.vue';
 import MedicalCrossIcon from '@/components/MedicalCrossIcon.vue';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -20,8 +21,9 @@ const name = usePage().props.name;
             </aside>
 
             <main
-                class="dark flex items-center justify-center bg-slate-950 bg-[radial-gradient(rgb(255_255_255/0.08)_1px,transparent_1px)] bg-[length:22px_22px] px-4 py-10 text-foreground"
+                class="dark relative flex items-center justify-center bg-slate-950 bg-[radial-gradient(rgb(255_255_255/0.08)_1px,transparent_1px)] bg-[length:22px_22px] px-4 py-10 text-foreground"
             >
+                <LocaleSwitcher class="absolute top-4 right-4" />
                 <div
                     class="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-7"
                 >

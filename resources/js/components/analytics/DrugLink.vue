@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { home } from '@/routes';
+import { search } from '@/routes/analytics';
 import type { CatalogueDrug } from '@/types';
 
 const props = defineProps<{
@@ -23,7 +23,7 @@ const characteristics = computed(() =>
 <template>
     <div class="min-w-56">
         <Link
-            :href="home({ query: drug.search })"
+            :href="search({ query: drug.search })"
             class="analytics-link font-medium"
             >{{ drug.name }}</Link
         >

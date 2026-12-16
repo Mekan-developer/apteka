@@ -7,10 +7,11 @@ import PositionsTable from '@/components/search/PositionsTable.vue';
 import ResultsSkeleton from '@/components/search/ResultsSkeleton.vue';
 import SearchCombobox from '@/components/search/SearchCombobox.vue';
 import { useDrugSearch } from '@/composables/useDrugSearch';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { notify } from '@/lib/notifier';
 import { formatNumber } from '@/lib/format';
-import { home } from '@/routes';
+import { search as searchRoute } from '@/routes/analytics';
 import type {
     PositionDetail as PositionDetailData,
     PricesOverview,
@@ -32,6 +33,8 @@ const props = defineProps<{
 const page = usePage();
 const { t, locale } = useTrans();
 
+useAnalyticsBreadcrumbs('analytics.tabs.search', searchRoute());
+
 const {
     text,
     suggestions: typedSuggestions,
@@ -45,6 +48,7 @@ const {
 } = useDrugSearch(
     () => props.query,
     () => props.minQueryLength,
+    (q) => searchRoute({ query: { q } }),
 );
 
 /** The position whose details are on their way. */
@@ -60,7 +64,7 @@ function scrollToDetail(): void {
 
 /** The details are a visit to ?q=…&position=…, so they can be shared and the back button closes them. */
 function openPosition(key: string): void {
-    router.visit(home({ query: { q: props.query, position: key } }), {
+    router.visit(searchRoute({ query: { q: props.query, position: key } }), {
         only: ['position'],
         preserveState: true,
         preserveScroll: true,
@@ -85,7 +89,7 @@ function openPosition(key: string): void {
 }
 
 function closePosition(): void {
-    router.visit(home({ query: { q: props.query } }), {
+    router.visit(searchRoute({ query: { q: props.query } }), {
         only: ['position'],
         preserveState: true,
         preserveScroll: true,

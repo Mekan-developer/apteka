@@ -6,6 +6,7 @@ import RowsPager from '@/components/analytics/RowsPager.vue';
 import KpiCards from '@/components/search/KpiCards.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import {
     formatDayMonth,
@@ -14,6 +15,7 @@ import {
     formatShortDate,
     formatSigned,
 } from '@/lib/format';
+import { trends as trendsRoute } from '@/routes/analytics';
 import type {
     PaginatedRows,
     PricesOverview,
@@ -30,6 +32,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.trends', trendsRoute());
 
 const { filters, applying, apply } = useAnalyticsFilters(() => ({
     ...props.filters,

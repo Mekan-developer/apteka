@@ -7,6 +7,7 @@ import RowsPager from '@/components/analytics/RowsPager.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
 import { useKeyPharmacies } from '@/composables/useKeyPharmacies';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import {
     formatDayMonth,
@@ -15,6 +16,7 @@ import {
     formatShortDate,
     formatSigned,
 } from '@/lib/format';
+import { market as marketRoute } from '@/routes/analytics';
 import type {
     MarketFilters,
     MarketMode,
@@ -32,6 +34,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.market', marketRoute());
 const { keyFirst } = useKeyPharmacies();
 
 const { filters, applying, apply } = useAnalyticsFilters(() => ({

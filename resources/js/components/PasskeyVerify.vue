@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/composables/useTrans';
-import { index as priceUploads } from '@/routes/price-uploads';
+import { home } from '@/routes';
 
 type Props = {
     routes?: {
@@ -33,7 +33,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
           }
         : {}),
     onSuccess: (response) => {
-        router.visit(response.redirect ?? priceUploads().url);
+        router.visit(response.redirect ?? home().url);
     },
 });
 </script>

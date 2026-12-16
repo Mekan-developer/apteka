@@ -2,6 +2,8 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeftRight,
+    BadgePercent,
+    ChartLine,
     FileSpreadsheet,
     History,
     Star,
@@ -21,8 +23,9 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useTrans } from '@/composables/useTrans';
-import { priceHistory } from '@/routes';
+import { cheapestPrices, home, priceHistory } from '@/routes';
 import { index as admins } from '@/routes/admins';
+import { search as analytics } from '@/routes/analytics';
 import { index as pharmacies } from '@/routes/pharmacies';
 import { index as priceUploads } from '@/routes/price-uploads';
 import { index as synonyms } from '@/routes/synonyms';
@@ -34,25 +37,40 @@ const page = usePage();
 // Computed, so the titles follow a language switch: the sidebar layout is not remounted.
 const mainNavItems = computed<NavItem[]>(() => [
     {
-        title: t('price_uploads.title'),
-        href: priceUploads(),
-        icon: FileSpreadsheet,
+        title: t('cheapest.title'),
+        href: cheapestPrices(),
+        icon: BadgePercent,
     },
-    {
-        title: t('synonyms.title'),
-        href: synonyms(),
-        icon: ArrowLeftRight,
-    },
-    {
-        title: t('pharmacies.title'),
-        href: pharmacies(),
-        icon: Star,
-    },
-    {
-        title: t('price_history.title'),
-        href: priceHistory(),
-        icon: History,
-    },
+    ...(page.props.auth.can.managePrices
+        ? [
+              {
+                  title: t('analytics.title'),
+                  href: analytics(),
+                  icon: ChartLine,
+                  hasSubpages: true,
+              },
+              {
+                  title: t('price_history.title'),
+                  href: priceHistory(),
+                  icon: History,
+              },
+              {
+                  title: t('price_uploads.title'),
+                  href: priceUploads(),
+                  icon: FileSpreadsheet,
+              },
+              {
+                  title: t('synonyms.title'),
+                  href: synonyms(),
+                  icon: ArrowLeftRight,
+              },
+              {
+                  title: t('pharmacies.title'),
+                  href: pharmacies(),
+                  icon: Star,
+              },
+          ]
+        : []),
     ...(page.props.auth.can.manageAdmins
         ? [{ title: t('admins.title'), href: admins(), icon: Users }]
         : []),
@@ -65,7 +83,7 @@ const mainNavItems = computed<NavItem[]>(() => [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="priceUploads()">
+                        <Link :href="home()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

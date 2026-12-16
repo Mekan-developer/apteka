@@ -2,8 +2,10 @@
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PharmacyName from '@/components/PharmacyName.vue';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { formatNumber, formatShortDate } from '@/lib/format';
+import { audit as auditRoute } from '@/routes/analytics';
 import type { AuditSheet, PricesOverview } from '@/types';
 
 const props = defineProps<{
@@ -15,6 +17,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.audit', auditRoute());
 
 const dateOf = (uploadId: number): string =>
     formatShortDate(

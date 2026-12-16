@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\PriceUpload;
+use App\Models\User;
 
 beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+
     $before = PriceUpload::factory()->archived()->create(['activated_at' => now()->subWeek()]);
     offer($before, 'Old', 'Энап таб 5мг №60', 10.0);
 

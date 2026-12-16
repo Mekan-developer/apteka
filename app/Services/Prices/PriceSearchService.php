@@ -89,19 +89,7 @@ class PriceSearchService
             return PriceSearchResult::empty();
         }
 
-        $name = $this->normalizer->normalize($query);
-        $uploadIds = $dates->uploadIds();
-
-        $positions = $this->grouper->group(
-            $this->items->relevantOffers($uploadIds, ...$this->matchArguments($query)),
-            $uploadIds,
-            form: $name->dosageForm,
-            dose: $name->dose,
-        );
-
-        $correctedTo = $positions !== [] && $positions[0]->relevance < (float) config('prices.search.corrected_below')
-            ? $positions[0]->drugName
-            : null;
+        $positions = $this->positionsIn($dates->uploadIds(), $query);
 
         $selected = count($positions) === 1
             ? $positions[0]
@@ -109,10 +97,93 @@ class PriceSearchService
 
         if ($selected !== null) {
             $selected->offers->load('pharmacy');
-            $this->attachSheetDiscounts($selected->offers);
+
+            foreach ($selected->offers->groupBy('price_upload_id') as $uploadId => $uploadOffers) {
+                $upload = $dates->uploads->find($uploadId);
+
+                if ($upload !== null) {
+                    $this->attachSheetDiscounts($upload, $uploadOffers);
+                }
+            }
         }
 
-        return new PriceSearchResult($positions, $correctedTo, $selected);
+        return new PriceSearchResult($positions, $this->correctedTo($positions), $selected);
+    }
+
+    /**
+     * The cheapest pharmacies of the active upload for every variant of the drug (dosage form, dose, pack size).
+     * A pack size, form or dose named in the query narrows the variants as in search().
+     */
+    public function cheapest(string $query): CheapestPrices
+    {
+        $upload = $this->activeUpload();
+
+        if ($upload === null || ! $this->isSearchable($query)) {
+            return CheapestPrices::empty();
+        }
+
+        $perVariant = (int) config('prices.search.offers_per_variant');
+        $positions = $this->positionsIn([$upload->id], $query);
+        $variants = [];
+        $shown = new Collection;
+        $pharmacyIds = [];
+
+        foreach ($positions as $position) {
+            $offers = $position->cheapestPerPharmacyIn($upload->id);
+            $variant = new CheapestPriceVariant($position, $offers->take($perVariant), $offers->count());
+
+            foreach ($variant->offers as $index => $offer) {
+                $offer->setAttribute('place', $index + 1);
+                $offer->setAttribute('price_difference', number_format((float) $offer->effective_price - (float) $variant->lowestPrice(), 2, '.', ''));
+                $shown->push($offer);
+            }
+
+            $variants[] = $variant;
+            array_push($pharmacyIds, ...$offers->pluck('pharmacy_id')->all());
+        }
+
+        $shown->load('pharmacy');
+        $this->attachSheetDiscounts($upload, $shown);
+
+        return new CheapestPrices($variants, count(array_unique($pharmacyIds)), $this->correctedTo($positions));
+    }
+
+    /**
+     * How many pharmacies have prices in the active upload.
+     */
+    public function pharmaciesCount(): int
+    {
+        return $this->dates()->currentPharmaciesCount();
+    }
+
+    /**
+     * The positions of the drug in the uploads, the most relevant first.
+     *
+     * @param  list<int>  $uploadIds  Oldest first.
+     * @return list<PricePosition>
+     */
+    private function positionsIn(array $uploadIds, string $query): array
+    {
+        $name = $this->normalizer->normalize($query);
+
+        return $this->grouper->group(
+            $this->items->relevantOffers($uploadIds, ...$this->matchArguments($query)),
+            $uploadIds,
+            form: $name->dosageForm,
+            dose: $name->dose,
+        );
+    }
+
+    /**
+     * The drug name shown when the best match is so weak that the query was most likely misspelt.
+     *
+     * @param  list<PricePosition>  $positions
+     */
+    private function correctedTo(array $positions): ?string
+    {
+        return $positions !== [] && $positions[0]->relevance < (float) config('prices.search.corrected_below')
+            ? $positions[0]->drugName
+            : null;
     }
 
     /**
@@ -127,7 +198,7 @@ class PriceSearchService
 
     /**
      * The cheapest offer of every pack size in each of the last published uploads (active and archived),
-     * found exactly like the public search finds it.
+     * found exactly like the search finds it.
      */
     public function history(string $query): PriceHistory
     {
@@ -286,22 +357,19 @@ class PriceSearchService
      * Notes such as «Товарная скидка 5%» or «от 10 000 ман −5%» are shown next to every offer of the pharmacy
      * from the same upload.
      *
-     * @param  Collection<int, PriceItem>  $offers
+     * @param  Collection<int, PriceItem>  $offers  Offers of the upload.
      */
-    private function attachSheetDiscounts(Collection $offers): void
+    private function attachSheetDiscounts(PriceUpload $upload, Collection $offers): void
     {
-        foreach ($offers->groupBy('price_upload_id') as $uploadId => $uploadOffers) {
-            $upload = $this->dates()->uploads->find($uploadId);
-            $pharmacyIds = array_values(array_unique($uploadOffers->pluck('pharmacy_id')->all()));
-            $discounts = $upload === null
-                ? collect()
-                : $this->discountRules->forPharmacies($upload, $pharmacyIds)->groupBy('pharmacy_id');
+        $pharmacyIds = array_values(array_unique($offers->pluck('pharmacy_id')->all()));
+        $discounts = $pharmacyIds === []
+            ? collect()
+            : $this->discountRules->forPharmacies($upload, $pharmacyIds)->groupBy('pharmacy_id');
 
-            foreach ($uploadOffers as $offer) {
-                /** @var Collection<int, DiscountRule> $pharmacyDiscounts */
-                $pharmacyDiscounts = $discounts->get($offer->pharmacy_id, new Collection);
-                $offer->setRelation('sheetDiscounts', $pharmacyDiscounts);
-            }
+        foreach ($offers as $offer) {
+            /** @var Collection<int, DiscountRule> $pharmacyDiscounts */
+            $pharmacyDiscounts = $discounts->get($offer->pharmacy_id, new Collection);
+            $offer->setRelation('sheetDiscounts', $pharmacyDiscounts);
         }
     }
 }

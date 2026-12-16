@@ -38,6 +38,8 @@ return [
     | was most likely misspelt and the page says which name it showed.
     | popular: queries offered on the empty search page.
     | stale_after_days: older prices get a warning on the search page.
+    | offers_per_variant: how many of the cheapest pharmacies «Где дешевле»
+    | shows for each variant (dosage form, dose, pack size) of a drug.
     | dates: how many of the last published uploads (dates of observation)
     | the search compares, the active one being the last.
     | positions_shown: the most positions the results table lists.
@@ -55,6 +57,7 @@ return [
         'corrected_below' => 0.75,
         'popular' => ['цитрамон', 'парацетамол', 'азитромицин', 'но-шпа', 'аналгин', 'амоксициллин', 'ибупрофен', 'омепразол'],
         'stale_after_days' => 7,
+        'offers_per_variant' => 3,
         'dates' => 4,
         'positions_shown' => 150,
     ],

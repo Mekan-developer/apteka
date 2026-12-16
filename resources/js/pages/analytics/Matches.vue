@@ -14,9 +14,16 @@ import {
 } from '@/components/ui/dialog';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
 import PharmacyName from '@/components/PharmacyName.vue';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { formatDate } from '@/lib/format';
-import { destroy, importMethod, store, undo } from '@/routes/analytics/matches';
+import {
+    destroy,
+    importMethod,
+    index as matchesRoute,
+    store,
+    undo,
+} from '@/routes/analytics/matches';
 import type {
     MatchCandidate,
     MatchDecision,
@@ -32,6 +39,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.matches', matchesRoute());
 
 const { filters, applying, apply } = useAnalyticsFilters(() => ({
     ...props.filters,

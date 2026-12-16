@@ -5,8 +5,10 @@ import DrugLink from '@/components/analytics/DrugLink.vue';
 import RowsPager from '@/components/analytics/RowsPager.vue';
 import { useAnalyticsExport } from '@/composables/useAnalyticsExport';
 import { useAnalyticsFilters } from '@/composables/useAnalyticsFilters';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { formatDayMonth } from '@/lib/format';
+import { dictionary as dictionaryRoute } from '@/routes/analytics';
 import type {
     CatalogueDrug,
     DictionaryEntry,
@@ -21,6 +23,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.dictionary', dictionaryRoute());
 
 const { filters, applying, apply, applySoon } = useAnalyticsFilters(() => ({
     ...props.filters,

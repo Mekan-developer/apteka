@@ -5,11 +5,13 @@ import BulkPriceMatchController from '@/actions/App/Http/Controllers/Api/V1/Bulk
 import DrugLink from '@/components/analytics/DrugLink.vue';
 import PharmacyName from '@/components/PharmacyName.vue';
 import KpiCards from '@/components/search/KpiCards.vue';
+import { useAnalyticsBreadcrumbs } from '@/composables/useAnalyticsBreadcrumbs';
 import { useTrans } from '@/composables/useTrans';
 import { downloadCsv } from '@/lib/csv';
 import { columnName } from '@/lib/excel';
 import { formatNumber, formatShortDate } from '@/lib/format';
 import { notify } from '@/lib/notifier';
+import { bulk as bulkRoute } from '@/routes/analytics';
 import type { Spreadsheet, XlsxCell } from '@/lib/spreadsheet';
 import {
     downloadBlob,
@@ -26,6 +28,8 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useTrans();
+
+useAnalyticsBreadcrumbs('analytics.tabs.bulk', bulkRoute());
 
 /** One request lists at most this many names; the server limits a list to it. */
 const MAX_LINES = 20000;
