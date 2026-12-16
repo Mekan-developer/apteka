@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
-import { CalendarDays, Store, TriangleAlert } from '@lucide/vue';
+import {
+    CalendarDays,
+    FileSpreadsheet,
+    Store,
+    TriangleAlert,
+} from '@lucide/vue';
 import { computed, ref, watch, watchEffect } from 'vue';
 import VariantFilters from '@/components/cheapest/VariantFilters.vue';
 import ResultsSkeleton from '@/components/cheapest/ResultsSkeleton.vue';
@@ -9,6 +14,8 @@ import VariantOffers from '@/components/cheapest/VariantOffers.vue';
 import Heading from '@/components/Heading.vue';
 import EmptyState from '@/components/search/EmptyState.vue';
 import SearchCombobox from '@/components/search/SearchCombobox.vue';
+import { Button } from '@/components/ui/button';
+import { useCheapestPricesExport } from '@/composables/useCheapestPricesExport';
 import { useDrugSearch } from '@/composables/useDrugSearch';
 import { useTrans } from '@/composables/useTrans';
 import { formatDate } from '@/lib/format';
@@ -34,6 +41,7 @@ const OPEN_VARIANTS = 3;
 
 const page = usePage();
 const { t, tc, locale } = useTrans();
+const exportToExcel = useCheapestPricesExport();
 
 watchEffect(() => {
     setLayoutProps({
@@ -190,13 +198,25 @@ const state = computed(() => {
         />
 
         <div v-else class="space-y-4">
-            <ResultsSummary
-                v-if="result.summary"
-                :query="query"
-                :summary="result.summary"
-                :corrected-to="result.corrected_to"
-                :shown-count="visibleVariants.length"
-            />
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <ResultsSummary
+                    v-if="result.summary"
+                    :query="query"
+                    :summary="result.summary"
+                    :corrected-to="result.corrected_to"
+                    :shown-count="visibleVariants.length"
+                />
+                <Button
+                    variant="outline"
+                    class="max-sm:h-11 max-sm:w-full"
+                    data-test="export-button"
+                    :disabled="visibleVariants.length === 0"
+                    @click="exportToExcel(query, visibleVariants, pricesDate)"
+                >
+                    <FileSpreadsheet aria-hidden="true" />
+                    {{ t('cheapest.export.button') }}
+                </Button>
+            </div>
 
             <VariantFilters
                 v-if="result.variants.length > FILTERS_FROM"
