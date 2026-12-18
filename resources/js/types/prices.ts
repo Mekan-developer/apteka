@@ -1,3 +1,5 @@
+import type { CountryCode } from '@/lib/flags';
+
 export type PriceUploadStatus =
     | 'uploaded'
     | 'processing'
@@ -100,6 +102,8 @@ export type SearchOffer = {
     raw_name: string;
     dose: string | null;
     manufacturer: string | null;
+    /** Countries named in the manufacturer, in the order they are written; empty when none is. */
+    manufacturer_countries: CountryCode[];
     price: string;
     price_discounted: string | null;
     effective_price: string;

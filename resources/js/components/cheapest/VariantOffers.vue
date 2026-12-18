@@ -82,9 +82,7 @@ const cheapest = computed(() => props.variant.offers[0]);
         </h2>
 
         <CollapsibleContent>
-            <div
-                class="grid items-start gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3"
-            >
+            <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
                 <PharmacyPriceCard
                     v-for="offer in variant.offers"
                     :key="offer.id"
