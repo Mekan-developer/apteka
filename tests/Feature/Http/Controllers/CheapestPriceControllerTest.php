@@ -80,6 +80,19 @@ test('offers are ranked by the price after an unconditional discount and carry t
         );
 });
 
+test('an offer names the countries of its manufacturer', function () {
+    $upload = PriceUpload::factory()->active()->create();
+    offer($upload, 'M YOL', 'Анальгин таб 500мг №10', 3.15, ['manufacturer' => 'БЗМП, БЕЛАРУСЬ']);
+    offer($upload, 'TUT', 'Анальгин таб 500мг №10', 3.2, ['manufacturer' => null]);
+
+    $this->get(route('cheapest-prices', ['q' => 'анальгин']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('result.variants.0.offers.0.manufacturer', 'БЗМП, БЕЛАРУСЬ')
+            ->where('result.variants.0.offers.0.manufacturer_countries', ['BY'])
+            ->where('result.variants.0.offers.1.manufacturer_countries', [])
+        );
+});
+
 test('only the active upload is searched', function () {
     offer(PriceUpload::factory()->archived()->create(), 'Old', 'Цитрамон таб №6', 0.5);
     offer(PriceUpload::factory()->create(['status' => PriceUploadStatus::NeedsReview]), 'Next', 'Цитрамон таб №6', 0.7);

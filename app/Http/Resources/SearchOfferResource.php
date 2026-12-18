@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\PriceItem;
+use App\Support\ManufacturerCountry;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -33,6 +34,7 @@ class SearchOfferResource extends JsonResource
             'raw_name' => $this->raw_name,
             'dose' => $this->dose,
             'manufacturer' => $this->manufacturer,
+            'manufacturer_countries' => ManufacturerCountry::codes($this->manufacturer),
             'price' => $this->price,
             'price_discounted' => $this->price_discounted,
             'effective_price' => $this->effective_price,
