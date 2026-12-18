@@ -27,4 +27,23 @@ final readonly class NormalizedName
         public ?string $dose,
         public ?DosageForm $dosageForm = null,
     ) {}
+
+    /**
+     * The columns of a price item search reads, derived from the product name.
+     *
+     * @return array{name_normalized: string, name_skeleton: string, base_name: string, name_compact: string, active_ingredient: string|null, pack_count: int|null, dose: string|null, dosage_form: string|null}
+     */
+    public function itemAttributes(): array
+    {
+        return [
+            'name_normalized' => $this->normalized,
+            'name_skeleton' => mb_substr($this->skeleton, 0, 255),
+            'base_name' => $this->baseName,
+            'name_compact' => str_replace(' ', '', $this->baseName),
+            'active_ingredient' => $this->activeIngredient,
+            'pack_count' => $this->packCount,
+            'dose' => $this->dose === null ? null : mb_substr($this->dose, 0, 255),
+            'dosage_form' => $this->dosageForm?->value,
+        ];
+    }
 }

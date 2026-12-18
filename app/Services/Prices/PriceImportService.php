@@ -16,7 +16,6 @@ use App\Repositories\PriceUploadRepository;
 use App\Repositories\PriceUploadSheetRepository;
 use App\Services\Prices\Parsing\ColumnMapping;
 use App\Services\Prices\Parsing\HeaderSignature;
-use App\Services\Prices\Parsing\NormalizedName;
 use App\Services\Prices\Parsing\ParsedItem;
 use App\Services\Prices\Parsing\SheetDiscount;
 use App\Services\Prices\Parsing\SheetParser;
@@ -134,7 +133,7 @@ class PriceImportService
         $this->items->chunkNamesForUpload($upload, 1000, function (Collection $items): void {
             $this->items->updateNames(array_map(fn (PriceItem $item): array => [
                 'id' => $item->id,
-                ...$this->nameAttributes($this->parser->normalizeProductName($item->raw_name)),
+                ...$this->parser->normalizeProductName($item->raw_name)->itemAttributes(),
             ], array_values($items->all())));
         });
 
@@ -208,32 +207,13 @@ class PriceImportService
         ];
     }
 
-    /**
-     * The columns search reads, derived from the product name.
-     *
-     * @return array{name_normalized: string, name_skeleton: string, base_name: string, name_compact: string, active_ingredient: string|null, pack_count: int|null, dose: string|null, dosage_form: string|null}
-     */
-    private function nameAttributes(NormalizedName $name): array
-    {
-        return [
-            'name_normalized' => $name->normalized,
-            'name_skeleton' => mb_substr($name->skeleton, 0, 255),
-            'base_name' => $name->baseName,
-            'name_compact' => str_replace(' ', '', $name->baseName),
-            'active_ingredient' => $name->activeIngredient,
-            'pack_count' => $name->packCount,
-            'dose' => $name->dose === null ? null : mb_substr($name->dose, 0, 255),
-            'dosage_form' => $name->dosageForm?->value,
-        ];
-    }
-
     private function storeProducts(PriceUpload $upload, Pharmacy $pharmacy, SheetParseResult $result): void
     {
         $this->items->insertMany(array_map(fn (ParsedItem $item): array => [
             'price_upload_id' => $upload->id,
             'pharmacy_id' => $pharmacy->id,
             'raw_name' => $item->rawName,
-            ...$this->nameAttributes($item->name),
+            ...$item->name->itemAttributes(),
             'price' => $item->price,
             'price_discounted' => $item->priceDiscounted,
             'effective_price' => $item->effectivePrice,
