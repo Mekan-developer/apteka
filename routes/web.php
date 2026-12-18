@@ -30,7 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('can:manage-prices')->group(function () {
         Route::get('price-history', PriceHistoryController::class)->name('price-history');
 
-        Route::resource('price-uploads', PriceUploadController::class)->only(['index', 'store', 'show']);
+        Route::resource('price-uploads', PriceUploadController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::post('price-uploads/{price_upload}/activate', [PriceUploadController::class, 'activate'])->name('price-uploads.activate');
         Route::resource('synonyms', DrugSynonymController::class)->only(['index', 'store', 'destroy']);
         Route::get('pharmacies', [PharmacyController::class, 'index'])->name('pharmacies.index');

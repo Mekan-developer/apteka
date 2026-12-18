@@ -192,6 +192,7 @@ return [
         'locale' => 'Dil',
         'image' => 'Surat',
         'file' => 'Baha sanawly faýl',
+        'original_filename' => 'Baha sanawynyň ady',
         'header_row' => 'Sözbaşy setiri',
         'name_col' => 'Adyň sütüni',
         'price_col' => 'Bahanyň sütüni',

@@ -4,6 +4,7 @@ import { watchEffect } from 'vue';
 import PriceUploadController from '@/actions/App/Http/Controllers/PriceUploadController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import UploadActions from '@/components/price-uploads/UploadActions.vue';
 import PriceUploadStatusBadge from '@/components/PriceUploadStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,6 +123,9 @@ function formatDate(date: string | null): string {
                             <th class="px-4 py-2 text-right font-medium">
                                 {{ t('price_uploads.columns.products') }}
                             </th>
+                            <th class="px-4 py-2 text-right font-medium">
+                                {{ t('price_uploads.columns.actions') }}
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -153,6 +157,12 @@ function formatDate(date: string | null): string {
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
                                 {{ upload.rows_total }}
+                            </td>
+                            <td class="px-4 py-2">
+                                <UploadActions
+                                    :upload="upload"
+                                    :date="formatDate(upload.created_at)"
+                                />
                             </td>
                         </tr>
                     </tbody>

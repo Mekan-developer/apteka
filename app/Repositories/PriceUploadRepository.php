@@ -2,9 +2,11 @@
 
 namespace App\Repositories;
 
+use App\Enums\PriceUploadSheetStatus;
 use App\Enums\PriceUploadStatus;
 use App\Models\PriceUpload;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class PriceUploadRepository
@@ -54,7 +56,29 @@ class PriceUploadRepository
     }
 
     /**
-     * Newest uploads first, with who uploaded them and how many sheets are already processed.
+     * The upload as it is now, locked until the transaction ends; null when it was deleted meanwhile.
+     */
+    public function findForUpdate(PriceUpload $upload): ?PriceUpload
+    {
+        return PriceUpload::query()->lockForUpdate()->find($upload->id);
+    }
+
+    public function rename(PriceUpload $upload, string $name): void
+    {
+        $upload->update(['original_filename' => $name]);
+    }
+
+    /**
+     * The database deletes the sheets, products and discounts of the upload with it.
+     */
+    public function delete(PriceUpload $upload): void
+    {
+        $upload->delete();
+    }
+
+    /**
+     * Newest uploads first, with who uploaded them, how many sheets are already processed and how many
+     * of them wait for a check.
      *
      * @return LengthAwarePaginator<int, PriceUpload>
      */
@@ -62,7 +86,10 @@ class PriceUploadRepository
     {
         return PriceUpload::query()
             ->with('user:id,name')
-            ->withCount('sheets')
+            ->withCount([
+                'sheets',
+                'sheets as sheets_to_review_count' => fn (Builder $query) => $query->where('status', PriceUploadSheetStatus::NeedsReview),
+            ])
             ->latest('id')
             ->paginate($perPage);
     }

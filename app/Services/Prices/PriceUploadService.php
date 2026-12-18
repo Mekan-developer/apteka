@@ -11,6 +11,7 @@ use App\Repositories\PriceUploadSheetRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -63,16 +64,47 @@ class PriceUploadService
      */
     public function activate(PriceUpload $upload): bool
     {
-        if (! in_array($upload->status, [PriceUploadStatus::NeedsReview, PriceUploadStatus::Archived], true)
-            || $this->sheets->hasProcessing($upload)) {
-            return false;
-        }
+        return DB::transaction(function () use ($upload): bool {
+            $upload = $this->uploads->findForUpdate($upload);
 
-        DB::transaction(function () use ($upload): void {
+            if ($upload === null
+                || ! in_array($upload->status, [PriceUploadStatus::NeedsReview, PriceUploadStatus::Archived], true)
+                || $this->sheets->hasProcessing($upload)) {
+                return false;
+            }
+
             $this->uploads->archiveActive();
             $this->uploads->activate($upload);
+
+            return true;
+        });
+    }
+
+    /**
+     * Delete the upload with its products and its file. The active upload is refused, or search would be left
+     * without prices; so is one the queue is working on.
+     */
+    public function delete(PriceUpload $upload): bool
+    {
+        $deleted = DB::transaction(function () use ($upload): bool {
+            $upload = $this->uploads->findForUpdate($upload);
+
+            if ($upload === null
+                || in_array($upload->status, [PriceUploadStatus::Active, PriceUploadStatus::Processing], true)
+                || $this->sheets->hasProcessing($upload)) {
+                return false;
+            }
+
+            $this->uploads->delete($upload);
+
+            return true;
         });
 
-        return true;
+        // Only after the commit: a rolled back deletion must still have its file.
+        if ($deleted) {
+            Storage::disk(config('prices.disk'))->delete($upload->stored_path);
+        }
+
+        return $deleted;
     }
 }

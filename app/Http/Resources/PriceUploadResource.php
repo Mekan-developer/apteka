@@ -24,6 +24,7 @@ class PriceUploadResource extends JsonResource
             'status' => $this->status->value,
             'sheets_total' => $this->sheets_total,
             'sheets_processed' => $this->whenCounted('sheets'),
+            'sheets_to_review' => $this->whenCounted('sheets_to_review'),
             'sheets_ok' => $this->sheets_ok,
             'rows_total' => $this->rows_total,
             'uploaded_by' => $this->whenLoaded('user', fn (): ?string => $this->user?->name),

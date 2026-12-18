@@ -177,6 +177,110 @@ test('an upload is not activated while one of its sheets is being parsed again',
     expect($upload->refresh()->status)->toBe(PriceUploadStatus::NeedsReview);
 });
 
+test('activating from the list returns to the list', function () {
+    $upload = PriceUpload::factory()->archived()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->from(route('price-uploads.index', ['page' => 2]))
+        ->post(route('price-uploads.activate', $upload))
+        ->assertRedirect(route('price-uploads.index', ['page' => 2]));
+
+    expect($upload->refresh()->status)->toBe(PriceUploadStatus::Active);
+});
+
+test('the list tells how many sheets wait for a check', function () {
+    $upload = PriceUpload::factory()->create(['status' => PriceUploadStatus::NeedsReview]);
+    PriceUploadSheet::factory()->for($upload)->create();
+    PriceUploadSheet::factory()->for($upload)->needsReview()->count(2)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('price-uploads.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('uploads.data.0.sheets_processed', 3)
+            ->where('uploads.data.0.sheets_to_review', 2)
+        );
+});
+
+test('an upload is renamed, also the active one', function () {
+    $upload = PriceUpload::factory()->active()->create(['original_filename' => 'sample.xlsx']);
+
+    $this->actingAs(User::factory()->create())
+        ->from(route('price-uploads.index'))
+        ->patch(route('price-uploads.update', $upload), ['original_filename' => 'Прайсы за 23 октября', 'status' => 'failed'])
+        ->assertRedirect(route('price-uploads.index'))
+        ->assertSessionHas('notify', ['type' => 'success', 'message' => 'Прайс переименован в «Прайсы за 23 октября».']);
+
+    expect($upload->refresh()->original_filename)->toBe('Прайсы за 23 октября')
+        ->and($upload->status)->toBe(PriceUploadStatus::Active);
+});
+
+test('an upload keeps its name when the new one is not valid', function (string $name, string $message) {
+    $upload = PriceUpload::factory()->archived()->create(['original_filename' => 'sample.xlsx']);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('price-uploads.update', $upload), ['original_filename' => $name])
+        ->assertSessionHasErrors(['original_filename' => $message]);
+
+    expect($upload->refresh()->original_filename)->toBe('sample.xlsx');
+})->with([
+    'empty' => ['  ', 'Поле «Название прайса» обязательно для заполнения.'],
+    'too long' => [str_repeat('а', 256), 'Поле «Название прайса» не должно превышать 255 символов.'],
+]);
+
+test('deleting an upload removes its products and its file and leaves the other uploads alone', function (PriceUploadStatus $status) {
+    Storage::fake('local');
+    $active = PriceUpload::factory()->active()->create();
+    $upload = PriceUpload::factory()->create(['status' => $status, 'original_filename' => 'prices-15.10.xlsx']);
+    Storage::disk('local')->put($active->stored_path, 'active');
+    Storage::disk('local')->put($upload->stored_path, 'old');
+    PriceUploadSheet::factory()->for($upload)->create();
+    $kept = offer($active, 'Kamat', 'Цитрамон таб №6', 1.5);
+    $deleted = offer($upload, 'Kamat', 'Цитрамон таб №6', 1.4);
+
+    $this->actingAs(User::factory()->create())
+        ->delete(route('price-uploads.destroy', $upload))
+        ->assertRedirect(route('price-uploads.index'))
+        ->assertSessionHas('notify', [
+            'type' => 'success',
+            'message' => 'Прайс «prices-15.10.xlsx» удалён вместе с его товарами.',
+        ]);
+
+    $this->assertModelMissing($upload);
+    $this->assertModelMissing($deleted);
+    $this->assertModelExists($active);
+    $this->assertModelExists($kept);
+    expect(PriceUploadSheet::query()->count())->toBe(0);
+    Storage::disk('local')->assertMissing($upload->stored_path);
+    Storage::disk('local')->assertExists($active->stored_path);
+})->with([
+    'archived' => PriceUploadStatus::Archived,
+    'waiting for a check' => PriceUploadStatus::NeedsReview,
+    'failed' => PriceUploadStatus::Failed,
+    'queued' => PriceUploadStatus::Uploaded,
+]);
+
+test('an upload in use is not deleted', function (PriceUploadStatus $status, PriceUploadSheetStatus $sheetStatus) {
+    Storage::fake('local');
+    $upload = PriceUpload::factory()->create(['status' => $status]);
+    PriceUploadSheet::factory()->for($upload)->create(['status' => $sheetStatus]);
+    Storage::disk('local')->put($upload->stored_path, 'prices');
+
+    $this->actingAs(User::factory()->create())
+        ->delete(route('price-uploads.destroy', $upload))
+        ->assertRedirect(route('price-uploads.index'))
+        ->assertSessionHas('notify', [
+            'type' => 'error',
+            'message' => 'Этот прайс нельзя удалить: он активен или ещё разбирается. Если он активен, сначала активируйте другой.',
+        ]);
+
+    $this->assertModelExists($upload);
+    Storage::disk('local')->assertExists($upload->stored_path);
+})->with([
+    'active' => [PriceUploadStatus::Active, PriceUploadSheetStatus::Parsed],
+    'being imported' => [PriceUploadStatus::Processing, PriceUploadSheetStatus::Parsed],
+    'a sheet is being parsed again' => [PriceUploadStatus::Archived, PriceUploadSheetStatus::Processing],
+]);
+
 test('an unknown upload is not found', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('price-uploads.show', 999))

@@ -1,21 +1,11 @@
 <script setup lang="ts">
-import { Form, Head, Link, setLayoutProps, usePoll } from '@inertiajs/vue3';
+import { Head, Link, setLayoutProps, usePoll } from '@inertiajs/vue3';
 import { computed, watch, watchEffect } from 'vue';
-import PriceUploadController from '@/actions/App/Http/Controllers/PriceUploadController';
 import Heading from '@/components/Heading.vue';
+import ActivateUploadDialog from '@/components/price-uploads/ActivateUploadDialog.vue';
 import PriceUploadSheetStatusBadge from '@/components/PriceUploadSheetStatusBadge.vue';
 import PriceUploadStatusBadge from '@/components/PriceUploadStatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { useTrans } from '@/composables/useTrans';
 import { index, show } from '@/routes/price-uploads';
 import { show as showSheet } from '@/routes/price-uploads/sheets';
@@ -91,52 +81,15 @@ watch(
             <div class="flex items-center gap-3">
                 <PriceUploadStatusBadge :status="upload.status" />
 
-                <Dialog v-if="canActivate">
-                    <DialogTrigger as-child>
-                        <Button data-test="activate-upload-button">{{
-                            t('price_uploads.activate')
-                        }}</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <Form
-                            v-bind="
-                                PriceUploadController.activate.form(upload.id)
-                            "
-                            class="space-y-6"
-                            v-slot="{ processing }"
-                        >
-                            <DialogHeader class="space-y-3">
-                                <DialogTitle>{{
-                                    t('price_uploads.activate_title')
-                                }}</DialogTitle>
-                                <DialogDescription>{{
-                                    t('price_uploads.activate_description')
-                                }}</DialogDescription>
-                                <p
-                                    v-if="sheetsToReview > 0"
-                                    class="text-sm text-amber-600 dark:text-amber-400"
-                                >
-                                    {{
-                                        t(
-                                            'price_uploads.activate_review_warning',
-                                            { count: sheetsToReview },
-                                        )
-                                    }}
-                                </p>
-                            </DialogHeader>
-                            <DialogFooter class="gap-2">
-                                <DialogClose as-child>
-                                    <Button variant="secondary">{{
-                                        t('price_uploads.cancel')
-                                    }}</Button>
-                                </DialogClose>
-                                <Button type="submit" :disabled="processing">{{
-                                    t('price_uploads.activate')
-                                }}</Button>
-                            </DialogFooter>
-                        </Form>
-                    </DialogContent>
-                </Dialog>
+                <ActivateUploadDialog
+                    v-if="canActivate"
+                    :upload="upload"
+                    :sheets-to-review="sheetsToReview"
+                >
+                    <Button data-test="activate-upload-button">{{
+                        t('price_uploads.activate')
+                    }}</Button>
+                </ActivateUploadDialog>
             </div>
         </div>
 

@@ -46,6 +46,8 @@ test('an employee opens nothing else', function (string $method, Closure $url) {
     'price uploads' => ['get', fn () => route('price-uploads.index')],
     'uploading prices' => ['post', fn () => route('price-uploads.store')],
     'activating prices' => ['post', fn () => route('price-uploads.activate', PriceUpload::factory()->create())],
+    'renaming prices' => ['patch', fn () => route('price-uploads.update', PriceUpload::factory()->create())],
+    'deleting prices' => ['delete', fn () => route('price-uploads.destroy', PriceUpload::factory()->create())],
     'synonyms' => ['get', fn () => route('synonyms.index')],
     'adding a synonym' => ['post', fn () => route('synonyms.store')],
     'pharmacies' => ['get', fn () => route('pharmacies.index')],

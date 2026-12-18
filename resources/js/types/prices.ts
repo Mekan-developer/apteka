@@ -65,6 +65,8 @@ export type PriceUpload = {
     status: PriceUploadStatus;
     sheets_total: number;
     sheets_processed?: number;
+    /** Sheets waiting for a check: their products are not in search. */
+    sheets_to_review?: number;
     sheets_ok: number;
     rows_total: number;
     uploaded_by?: string | null;

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Prices\RenamePriceUploadAction;
 use App\Http\Requests\Prices\StorePriceUploadRequest;
+use App\Http\Requests\Prices\UpdatePriceUploadRequest;
 use App\Http\Resources\PriceUploadResource;
 use App\Models\PriceUpload;
 use App\Services\Prices\PriceUploadService;
@@ -49,7 +51,34 @@ class PriceUploadController extends Controller
             notify('error', __('messages.price_upload_cannot_activate'));
         }
 
-        return to_route('price-uploads.show', $priceUpload);
+        // Both the list and the page of the upload have the button.
+        return back(fallback: route('price-uploads.show', $priceUpload));
+    }
+
+    /**
+     * Change the name the upload is shown under.
+     */
+    public function update(UpdatePriceUploadRequest $request, PriceUpload $priceUpload, RenamePriceUploadAction $renameUpload): RedirectResponse
+    {
+        $renameUpload->handle($priceUpload, $request->string('original_filename')->value());
+
+        notify('success', __('messages.price_upload_renamed', ['name' => $priceUpload->original_filename]));
+
+        return back(fallback: route('price-uploads.index'));
+    }
+
+    /**
+     * Delete the upload with its products and its file.
+     */
+    public function destroy(PriceUpload $priceUpload): RedirectResponse
+    {
+        if ($this->uploads->delete($priceUpload)) {
+            notify('success', __('messages.price_upload_deleted', ['name' => $priceUpload->original_filename]));
+        } else {
+            notify('error', __('messages.price_upload_cannot_delete'));
+        }
+
+        return to_route('price-uploads.index');
     }
 
     /**
