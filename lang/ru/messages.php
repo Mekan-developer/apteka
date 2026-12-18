@@ -25,6 +25,7 @@ return [
     'price_upload_renamed' => 'Прайс переименован в «:name».',
     'price_upload_deleted' => 'Прайс «:name» удалён вместе с его товарами.',
     'price_upload_cannot_delete' => 'Этот прайс нельзя удалить: он активен или ещё разбирается. Если он активен, сначала активируйте другой.',
+    'price_item_updated' => 'Изменения сохранены: «:name».',
     'synonym_created' => 'Теперь поиск «:term» находит и «:synonym», и наоборот.',
     'synonym_deleted' => 'Связь «:term» = «:synonym» удалена.',
     'synonym_same' => 'Это одно и то же название. Укажите другое название того же препарата.',

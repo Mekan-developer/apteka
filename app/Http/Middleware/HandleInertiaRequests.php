@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'can' => [
                     'managePrices' => (bool) $request->user()?->can('manage-prices'),
+                    'editPrices' => (bool) $request->user()?->can('edit-prices'),
                     'manageAdmins' => (bool) $request->user()?->can('manage-admins'),
                 ],
             ],

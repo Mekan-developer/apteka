@@ -24,6 +24,7 @@ test('an employee finds where a drug is cheaper', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.can.managePrices', false)
+            ->where('auth.can.editPrices', false)
             ->where('auth.can.manageAdmins', false)
         );
     $this->getJson(route('api.v1.drug-suggestions', ['q' => 'ци']))->assertOk()->assertJsonCount(1, 'data');
@@ -60,6 +61,7 @@ test('a chief opens everything about prices', function (string $route) {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.can.managePrices', true)
+            ->where('auth.can.editPrices', false)
             ->where('auth.can.manageAdmins', false)
         );
 })->with([

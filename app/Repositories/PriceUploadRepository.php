@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Enums\PriceUploadSheetStatus;
 use App\Enums\PriceUploadStatus;
+use App\Models\PriceItem;
 use App\Models\PriceUpload;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,6 +67,14 @@ class PriceUploadRepository
     public function rename(PriceUpload $upload, string $name): void
     {
         $upload->update(['original_filename' => $name]);
+    }
+
+    /**
+     * Mark the item's upload as changed: the analytics are cached until an upload changes.
+     */
+    public function touchForItem(PriceItem $item): void
+    {
+        PriceUpload::query()->whereKey($item->price_upload_id)->touch();
     }
 
     /**

@@ -168,6 +168,14 @@ return [
     'uuid' => '«:attribute» meýdany dogry UUID bolmaly.',
 
     'custom' => [
+        'price' => [
+            'numeric' => 'Bahany sanlar bilen ýazyň, mysal üçin 12,50.',
+            'decimal' => 'Bahada oturdan soň iň köp iki san bolup biler.',
+        ],
+        'raw_name' => [
+            'regex' => 'Adynda iň bolmanda bir söz bolmaly.',
+            'not_regex' => 'Adynda aşa uzyn san bar.',
+        ],
         'file' => [
             'decisions' => 'Bu çözgütleriň žurnaly däl: şu sahypadan alnan JSON faýly gerek.',
         ],
@@ -193,6 +201,8 @@ return [
         'image' => 'Surat',
         'file' => 'Baha sanawly faýl',
         'original_filename' => 'Baha sanawynyň ady',
+        'raw_name' => 'Dermanyň ady',
+        'price' => 'Bahasy',
         'header_row' => 'Sözbaşy setiri',
         'name_col' => 'Adyň sütüni',
         'price_col' => 'Bahanyň sütüni',

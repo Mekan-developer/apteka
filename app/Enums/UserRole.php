@@ -4,7 +4,8 @@ namespace App\Enums;
 
 /**
  * Accounts are created by an admin: there is no public registration.
- * An employee only finds where a drug is cheaper, a chief opens everything except the accounts, an admin opens everything.
+ * An employee only finds where a drug is cheaper, a chief opens everything except the accounts, an admin opens everything
+ * and corrects the prices and names the search finds.
  * The super admin is an admin whose account nobody can deactivate or delete.
  */
 enum UserRole: string
@@ -27,6 +28,11 @@ enum UserRole: string
     public function managesPrices(): bool
     {
         return in_array($this, [self::SuperAdmin, self::Admin, self::Chief], true);
+    }
+
+    public function editsPrices(): bool
+    {
+        return in_array($this, [self::SuperAdmin, self::Admin], true);
     }
 
     public function managesAccounts(): bool

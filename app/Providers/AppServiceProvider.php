@@ -62,6 +62,9 @@ class AppServiceProvider extends ServiceProvider
         // Analytics, price history, price lists, synonyms and pharmacies.
         Gate::define('manage-prices', fn (User $user): bool => $user->role->managesPrices());
 
+        // Correcting the price and the name of a found product by hand.
+        Gate::define('edit-prices', fn (User $user): bool => $user->role->editsPrices());
+
         Gate::define('manage-admins', fn (User $user): bool => $user->role->managesAccounts());
 
         // Never their own account or a super admin, so somebody can always sign in and manage the others.

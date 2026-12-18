@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { Factory, MapPin, Phone, Trophy } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
+import { Factory, MapPin, Pencil, Phone, Trophy } from '@lucide/vue';
 import { useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import EditOfferDialog from '@/components/cheapest/EditOfferDialog.vue';
 import CountryFlag from '@/components/CountryFlag.vue';
 import PharmacyName from '@/components/PharmacyName.vue';
 import DiscountBadge from '@/components/search/DiscountBadge.vue';
+import { Button } from '@/components/ui/button';
 import { useTrans } from '@/composables/useTrans';
 import { formatPrice } from '@/lib/format';
 import type { SearchOffer } from '@/types';
@@ -13,6 +16,7 @@ const props = defineProps<{
     offer: SearchOffer;
 }>();
 
+const page = usePage();
 const { t, locale } = useTrans();
 const expanded = ref(false);
 
@@ -104,6 +108,20 @@ const phones = computed(() => props.offer.pharmacy?.phones ?? []);
                         })
                     }}
                 </p>
+                <EditOfferDialog
+                    v-if="page.props.auth.can.editPrices"
+                    :offer="offer"
+                >
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        class="-my-1 ml-auto self-center text-muted-foreground"
+                        :title="t('cheapest.edit.button')"
+                        :aria-label="`${t('cheapest.edit.button')}: ${offer.pharmacy?.name ?? ''}`"
+                    >
+                        <Pencil aria-hidden="true" />
+                    </Button>
+                </EditOfferDialog>
             </div>
 
             <div class="space-y-2 text-sm">

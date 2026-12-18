@@ -25,6 +25,7 @@ return [
     'price_upload_renamed' => 'Baha sanawynyň täze ady: «:name».',
     'price_upload_deleted' => '«:name» baha sanawy harytlary bilen bilelikde pozuldy.',
     'price_upload_cannot_delete' => 'Bu baha sanawyny pozup bolmaýar: ol işjeň ýa-da entek seljerilýär. Işjeň bolsa, ilki başgasyny işjeňleşdiriň.',
+    'price_item_updated' => 'Üýtgeşmeler ýatda saklandy: «:name».',
     'synonym_created' => 'Indi «:term» gözlegi «:synonym» hem tapýar, tersine hem.',
     'synonym_deleted' => '«:term» = «:synonym» baglanyşygy pozuldy.',
     'synonym_same' => 'Bu bir ady. Şol bir dermanyň başga adyny görkeziň.',

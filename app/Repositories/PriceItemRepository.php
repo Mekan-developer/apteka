@@ -27,6 +27,14 @@ class PriceItemRepository
     }
 
     /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(PriceItem $item, array $attributes): void
+    {
+        $item->update($attributes);
+    }
+
+    /**
      * The upload's products in chunks, with just what normalization needs.
      *
      * @param  Closure(Collection<int, PriceItem>): void  $callback
